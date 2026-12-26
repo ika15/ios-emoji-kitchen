@@ -1,2 +1,9 @@
 .DS_Store
 Products/
+node_modules/
+dist/
+.cache/
+playwright-report/
+test-results/
+public/data/kitchen.json
+__pycache__/

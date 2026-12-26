@@ -1,5 +1,45 @@
 # Emoji Kitchen
 
+## Emoji Kitchen Studio — herramienta web local
+
+Nueva versión web en español para usar **solo en tu ordenador**. Incluye 1.943 emojis, el índice completo de 144.345 combinaciones de Google y 4.500 ilustraciones originales incluidas para uso sin conexión. Permite mezclar de 2 a 8 emojis, elegir estilos Android/iOS, buscar por nombre, guardar favoritos y exportar PNG o WebP con transparencia para WhatsApp, iMessage, Signal y Telegram.
+
+### Ejecutar en local
+
+Requiere Node.js 20 o superior (se recomienda 22) y npm.
+
+```bash
+npm install
+npm run local
+```
+
+Se abre `http://127.0.0.1:5173`. `npm run local` escucha únicamente en la interfaz de loopback de tu ordenador. No hace falta una cuenta, un servidor externo ni una conexión a Internet para crear y exportar después de instalar las dependencias. Los recursos están incluidos en el repositorio.
+
+También puedes usar `npm start` sin abrir el navegador automáticamente. `npm run dev` está disponible para desarrollo y escucha en `0.0.0.0` para entornos de vista previa; no es necesario para uso local.
+
+### Guardar y exportar
+
+- **Descargar sticker:** descarga un PNG o WebP transparente; el perfil de plataforma ajusta formato y tamaño.
+- **Guardar en carpeta:** Chrome o Edge permiten elegir una carpeta local y escribir directamente en ella. Si el navegador no admite la API, se usa la descarga normal a Descargas.
+- **Mis creaciones:** favoritos guardados en este navegador, en tu ordenador.
+- **Importar originales:** desde Ajustes puedes seleccionar una carpeta local con imágenes de Emoji Kitchen.
+- **Catálogo completo opcional:** `npm run sync-artwork` descarga los originales que faltan (varios GB y muchas solicitudes; se puede detener y reanudar). Es una operación explícita de actualización, no una conexión que haga la aplicación al usarse.
+
+Android usa ilustraciones originales de Google cuando están incluidas. iOS usa emojis de Apple en composiciones locales; Apple no ofrece un Emoji Kitchen oficial. Las mezclas de tres o más usan una pareja original como base cuando está disponible y añaden los demás emojis. Las combinaciones no incluidas se identifican como composiciones locales.
+
+Consulta [la investigación y los requisitos de cada plataforma](docs/INVESTIGACION.md).
+
+### Verificar
+
+```bash
+npm test
+npm run build
+```
+
+---
+
+## Aplicación iOS original
+
 The [Gboard Emoji Kitchen](https://jenniferdaniel.substack.com/p/introducing-emoji-kitchen-) for iOS, available as both a standalone app and a custom keyboard extension. Mix your favorite emojis to create unique combinations and paste them anywhere!! (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧
 
 The metadata for the Gboard emoji mashups was provided by [xsalazar's emoji-kitchen](github.com/xsalazar/emoji-kitchen).

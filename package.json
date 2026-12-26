@@ -1,0 +1,33 @@
+{
+  "name": "emoji-kitchen-studio-local",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Estudio local de Emoji Kitchen para crear y exportar stickers.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "start": "vite --host 127.0.0.1",
+    "local": "vite --host 127.0.0.1 --open",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.mjs",
+    "assets": "python3 scripts/prepare_assets.py && node scripts/build_sprites.mjs",
+    "sync-artwork": "python3 scripts/prepare_assets.py --all --art-only && node scripts/update_manifest.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.2.8",
+    "lucide-react": "0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@sparticuz/chromium": "^131.0.1",
+    "@vitejs/plugin-react": "4.7.0",
+    "emoji-datasource-apple": "16.0.0",
+    "emoji-datasource-google": "16.0.0",
+    "emojibase-data": "^16.0.3",
+    "sharp": "0.34.5",
+    "vite": "6.4.6"
+  }
+}
