@@ -8,6 +8,7 @@ import UIKit
 
 struct EmojiData: Codable {
     let category: String?
+    let keywords: [String]?
     let combinations: [String: [EmojiCombination]]
 }
 
