@@ -122,10 +122,10 @@ struct ContentView: View {
                                 )
                         }
 
-                        if viewModel.selectedResultUrl != nil {
-                            clearBadge(action: { withAnimation { viewModel.clearCanvas() } }, icon: "trash")
-                                .offset(x: 6, y: -6)
-                        }
+                        clearBadge(action: { withAnimation { viewModel.clearCanvas() } }, icon: "trash")
+                            .offset(x: 6, y: -6)
+                            .opacity(viewModel.hasEquation ? 1 : 0.3)
+                            .disabled(!viewModel.hasEquation)
                     }
 
                     HStack(spacing: 8) {
@@ -168,6 +168,7 @@ struct ContentView: View {
                 .foregroundColor(.white)
                 .background(Circle().fill(Color.red))
         }
+        .accessibilityLabel(icon == "trash" ? "Clear canvas" : "Clear emoji field")
     }
 
     // MARK: - Search
@@ -189,6 +190,29 @@ struct ContentView: View {
                 Button(action: { viewModel.searchText = "" }) {
                     Image(systemName: "xmark.circle.fill").foregroundColor(.gray)
                 }
+                .accessibilityLabel("Clear emoji search")
+            }
+        }
+        .padding(10)
+        .background(Color(uiColor: .tertiarySystemFill))
+        .cornerRadius(10)
+        .padding(.horizontal)
+    }
+
+    /// A local search entry point next to the basic emoji tables. It shares
+    /// `searchText` with the top field so both stay synchronized.
+    var baseEmojiSearchBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundColor(.gray)
+            TextField("Filtrar tablas de emojis básicos…", text: $viewModel.searchText)
+                .textFieldStyle(.plain)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+            if !viewModel.searchText.isEmpty {
+                Button(action: { viewModel.searchText = "" }) {
+                    Image(systemName: "xmark.circle.fill").foregroundColor(.gray)
+                }
+                .accessibilityLabel("Clear emoji search")
             }
         }
         .padding(10)
@@ -252,6 +276,8 @@ struct ContentView: View {
                         }
                     }
                 }
+
+                baseEmojiSearchBar
 
                 // Basic emoji tables (filtered by search)
                 ForEach(viewModel.filteredCategorizedBaseEmojis) { category in

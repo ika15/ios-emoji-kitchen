@@ -1,2 +1,4 @@
 .DS_Store
 Products/
+__pycache__/
+*.py[cod]

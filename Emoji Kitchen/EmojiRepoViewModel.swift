@@ -13,28 +13,50 @@ import SwiftUI
 // extension has its own state and does not use this view model.
 
 /// The three pages displayed by the app's bottom tab view.
-enum BottomPageState {
+enum BottomPageState: Sendable {
     case allMixed
     case basePicker
     case specificMixed
 }
 
 /// A displayable combination and the two base emojis that produced it.
-struct MixedEmojiItem: Identifiable {
+struct MixedEmojiItem: Identifiable, Sendable {
     let id = UUID()
     let leftBase: String
     let rightBase: String
     let imageUrl: URL
 
-    /// Stable identity for a given pair of base emojis.
-    var pairKey: String { "\(leftBase)|\(rightBase)" }
+    /// Normalized identities avoid duplicates caused only by FE0F spelling.
+    var leftKey: String {
+        let kitchen = EmojiKitchen.shared
+        return kitchen.normalizedCodepoint(kitchen.toCodepoint(emoji: leftBase))
+    }
+
+    var rightKey: String {
+        let kitchen = EmojiKitchen.shared
+        return kitchen.normalizedCodepoint(kitchen.toCodepoint(emoji: rightBase))
+    }
+
+    /// Stable identity for a given ordered pair of base emojis.
+    var pairKey: String { "\(leftKey)|\(rightKey)" }
 }
 
 /// A named group of base emojis shown in the picker.
-struct EmojiCategory: Identifiable {
+struct EmojiCategory: Identifiable, Sendable {
     let id = UUID()
     let name: String
     var emojis: [String]
+}
+
+private func displayCategory(for raw: String) -> String {
+    if raw.contains("smiley") || raw.contains("emotion") || raw.contains("people") { return "Smileys and Emotions" }
+    if raw.contains("animal") || raw.contains("nature") { return "Animals and Nature" }
+    if raw.contains("food") || raw.contains("drink") { return "Food and Drink" }
+    if raw.contains("travel") || raw.contains("place") { return "Travel and Places" }
+    if raw.contains("activit") || raw.contains("event") { return "Activities and Events" }
+    if raw.contains("object") { return "Objects" }
+    if raw.contains("symbol") { return "Symbols" }
+    return "Other"
 }
 
 /// Main-actor state and behavior for the standalone SwiftUI app.
@@ -70,8 +92,9 @@ class EmojiRepositoryViewModel: ObservableObject {
 
     /// Set after the first load so we don't pollute recents with the default selection.
     private var didInitialLoad = false
-    private var currentAvailableRightEmojis: [String] = []
-    private var emojiKeywords: [String: [String]] = []
+    private var combinationsByLeft: [String: [MixedEmojiItem]] = [:]
+    private var currentCombination: MixedEmojiItem?
+    private var emojiKeywords: [String: [String]] = [:]
 
     private let recentsKey = "ek_recents_v1"
     private let favoritesKey = "ek_favorites_v1"
@@ -100,6 +123,11 @@ class EmojiRepositoryViewModel: ObservableObject {
                EmojiList.other
     }
 
+    /// Whether any part of the equation or canvas can be cleared.
+    var hasEquation: Bool {
+        !selectedLeft.isEmpty || !selectedRight.isEmpty || selectedResultUrl != nil
+    }
+
     init() {
         loadRecents()
         loadFavorites()
@@ -112,40 +140,43 @@ class EmojiRepositoryViewModel: ObservableObject {
     /// actor, then publishes the results on the main actor.
     func loadAllData() {
         isLoading = true
-        let emojisToLoad = self.allBaseEmojis
+        let emojisToLoad = allBaseEmojis
+        let categoryOrder = self.categoryOrder
 
         Task.detached(priority: .userInitiated) {
             var loadedItems: [MixedEmojiItem] = []
             var tempCategories: [String: [String]] = [:]
             var tempKeywords: [String: [String]] = [:]
-
-            let kitchen = await EmojiKitchen.shared
+            var tempByLeft: [String: [MixedEmojiItem]] = [:]
+            var seenPairs = Set<String>()
+            let kitchen = EmojiKitchen.shared
 
             for baseEmoji in emojisToLoad {
-                if let data = await kitchen.getCombinations(for: baseEmoji) {
+                guard let data = kitchen.getCombinations(for: baseEmoji) else { continue }
 
-                    let rawCat = (data.category ?? "other").lowercased()
-                    let displayTitle = await self.mapToDisplayCategory(rawCat)
+                let rawCat = (data.category ?? "other").lowercased()
+                let displayTitle = displayCategory(for: rawCat)
+                tempCategories[displayTitle, default: []].append(baseEmoji)
+                tempKeywords[baseEmoji] = data.keywords ?? []
 
-                    if tempCategories[displayTitle] != nil {
-                        tempCategories[displayTitle]?.append(baseEmoji)
-                    } else {
-                        tempCategories[displayTitle] = [baseEmoji]
-                    }
-
-                    tempKeywords[baseEmoji] = data.keywords ?? []
-
-                    for (rightCodepoint, combos) in data.combinations {
-                        if let validCombo = combos.first(where: { $0.isLatest }),
-                           let url = URL(string: validCombo.gStaticUrl),
-                           let rightEmoji = await kitchen.emoji(from: rightCodepoint) {
-
-                            loadedItems.append(MixedEmojiItem(
-                                leftBase: baseEmoji,
-                                rightBase: rightEmoji,
-                                imageUrl: url
-                            ))
-                        }
+                // Read every entry, then use its actual orientation. A pair
+                // can be stored in either emoji's file, so filtering only the
+                // current file's left operand would lose valid combinations.
+                for (key, combinations) in data.combinations {
+                    for combination in combinations where combination.isLatest {
+                        guard let resolved = kitchen.resolveCombination(
+                            data: data,
+                            key: key,
+                            combination: combination
+                        ) else { continue }
+                        let item = MixedEmojiItem(
+                            leftBase: resolved.leftEmoji,
+                            rightBase: resolved.rightEmoji,
+                            imageUrl: resolved.imageUrl
+                        )
+                        guard seenPairs.insert(item.pairKey).inserted else { continue }
+                        loadedItems.append(item)
+                        tempByLeft[item.leftKey, default: []].append(item)
                     }
                 }
             }
@@ -153,15 +184,15 @@ class EmojiRepositoryViewModel: ObservableObject {
             let finalCategories = tempCategories.map { key, value in
                 EmojiCategory(name: key, emojis: value)
             }.sorted { cat1, cat2 in
-                let index1 = self.categoryOrder.firstIndex(of: cat1.name) ?? 999
-                let index2 = self.categoryOrder.firstIndex(of: cat2.name) ?? 999
+                let index1 = categoryOrder.firstIndex(of: cat1.name) ?? 999
+                let index2 = categoryOrder.firstIndex(of: cat2.name) ?? 999
                 return index1 < index2
             }
 
-            let items = loadedItems // let is sendable safe
-
+            let items = loadedItems
             await MainActor.run {
                 self.allCombinations = items
+                self.combinationsByLeft = tempByLeft
                 self.categorizedBaseEmojis = finalCategories
                 self.emojiKeywords = tempKeywords
                 self.isLoading = false
@@ -172,132 +203,136 @@ class EmojiRepositoryViewModel: ObservableObject {
         }
     }
 
-    private func mapToDisplayCategory(_ raw: String) -> String {
-        if raw.contains("smiley") || raw.contains("emotion") || raw.contains("people") { return "Smileys and Emotions" }
-        if raw.contains("animal") || raw.contains("nature") { return "Animals and Nature" }
-        if raw.contains("food") || raw.contains("drink") { return "Food and Drink" }
-        if raw.contains("travel") || raw.contains("place") { return "Travel and Places" }
-        if raw.contains("activit") || raw.contains("event") { return "Activities and Events" }
-        if raw.contains("object") { return "Objects" }
-        if raw.contains("symbol") { return "Symbols" }
-        return "Other"
-    }
-
     // MARK: - Selection
 
-    /// Updates the current equation (left + right) and resolves the result image.
-    /// When a valid combination is found it is recorded as a recent creation.
+    /// Updates the current equation and resolves the actual combination.
+    /// Invalid pairs clear the result instead of showing two unrelated emojis.
     func updateSelection(left: String, right: String) {
-        selectedLeft = left
-        selectedRight = right
-
-        let urlString = EmojiKitchen.shared.getCombinationUrl(left: left, right: right)
-        selectedResultUrl = urlString.flatMap { URL(string: $0) }
-
-        if let urlString = urlString, didInitialLoad {
-            recordRecent(left: left, right: right, urlString: urlString)
+        guard let resolved = EmojiKitchen.shared.getLatestCombination(left: left, right: right) else {
+            selectedLeft = left
+            selectedRight = right
+            selectedResultUrl = nil
+            currentCombination = nil
+            updateSpecificCombinations(for: left)
+            return
         }
-
-        if let data = EmojiKitchen.shared.getCombinations(for: left) {
-            currentAvailableRightEmojis = data.combinations.keys.compactMap { key in
-                EmojiKitchen.shared.emoji(from: key)
-            }
-        } else {
-            currentAvailableRightEmojis = []
-        }
-
-        updateSpecificCombinations(for: left)
+        applySelection(item(from: resolved), shouldRecordRecent: didInitialLoad)
     }
 
     private func updateSpecificCombinations(for base: String) {
-        specificCombinations = allCombinations.filter { $0.leftBase == base }
+        guard !base.isEmpty else {
+            specificCombinations = []
+            return
+        }
+        specificCombinations = combinationsByLeft[normalizedKey(for: base)] ?? []
     }
 
-    /// Sets the equation from a previously created combination (recent / favorite / grid).
+    /// Sets the equation from a previously created combination, preserving its
+    /// saved image URL rather than doing a second, potentially different lookup.
     func selectCombination(_ item: MixedEmojiItem) {
-        withAnimation {
-            updateSelection(left: item.leftBase, right: item.rightBase)
-        }
+        applySelection(item, shouldRecordRecent: true)
     }
 
-    /// Called when a basic emoji is tapped from the picker.
-    /// Unlike before, this *creates* a real combination by choosing a right
-    /// emoji that actually yields a merged result, instead of just showing
-    /// the two base emojis side by side.
+    /// Called when a basic emoji is tapped from the picker. The selected emoji
+    /// must be the actual left operand of a latest metadata combination.
     func selectBaseEmojiFromPicker(_ emoji: String) {
-        let kitchen = EmojiKitchen.shared
-        var chosenRight: String?
-
-        if let data = kitchen.getCombinations(for: emoji), !data.combinations.isEmpty {
-            // Prefer the first right emoji that produces a valid merged image.
-            for key in data.combinations.keys {
-                if let rightEmoji = kitchen.emoji(from: key),
-                   kitchen.getCombinationUrl(left: emoji, right: rightEmoji) != nil {
-                    chosenRight = rightEmoji
-                    break
-                }
-            }
-            // Fallback: any representable right emoji.
-            if chosenRight == nil {
-                chosenRight = data.combinations.keys.compactMap { kitchen.emoji(from: $0) }.first
-            }
+        let item: MixedEmojiItem?
+        if let cached = combinationsByLeft[normalizedKey(for: emoji)]?.randomElement() {
+            item = cached
+        } else if let resolved = EmojiKitchen.shared.latestCombinations(forLeft: emoji).randomElement() {
+            item = self.item(from: resolved)
+        } else {
+            item = nil
         }
 
-        updateSelection(left: emoji, right: chosenRight ?? "❓")
+        guard let validItem = item else {
+            presentToast("No hay combinaciones disponibles para este emoji")
+            return
+        }
 
+        applySelection(validItem, shouldRecordRecent: true)
         withAnimation {
             currentPage = .specificMixed
         }
     }
 
+    private func applySelection(_ item: MixedEmojiItem, shouldRecordRecent: Bool) {
+        selectedLeft = item.leftBase
+        selectedRight = item.rightBase
+        selectedResultUrl = item.imageUrl
+        currentCombination = item
+        updateSpecificCombinations(for: item.leftBase)
+
+        if shouldRecordRecent {
+            recordRecent(item)
+        }
+    }
+
+    private func item(from resolved: ResolvedEmojiCombination, imageUrl: URL? = nil) -> MixedEmojiItem {
+        MixedEmojiItem(
+            leftBase: resolved.leftEmoji,
+            rightBase: resolved.rightEmoji,
+            imageUrl: imageUrl ?? resolved.imageUrl
+        )
+    }
+
+    private func normalizedKey(for emoji: String) -> String {
+        let kitchen = EmojiKitchen.shared
+        return kitchen.normalizedCodepoint(kitchen.toCodepoint(emoji: emoji))
+    }
+
     // MARK: - Randomize
 
     func randomizeAll() {
-        guard let randomLeft = allBaseEmojis.randomElement() else { return }
-        guard let data = EmojiKitchen.shared.getCombinations(for: randomLeft),
-              !data.combinations.isEmpty,
-              let randomRightKey = data.combinations.keys.randomElement(),
-              let randomRightEmoji = EmojiKitchen.shared.emoji(from: randomRightKey) else {
-            randomizeAll()
+        guard let item = allCombinations.randomElement() else {
+            presentToast("Las combinaciones todavía se están cargando")
             return
         }
-        updateSelection(left: randomLeft, right: randomRightEmoji)
+        applySelection(item, shouldRecordRecent: true)
     }
 
     func randomizeLeftOnly() {
-        guard let newLeft = allBaseEmojis.randomElement() else { return }
-        guard let data = EmojiKitchen.shared.getCombinations(for: newLeft) else {
-            randomizeLeftOnly()
+        let currentKey = normalizedKey(for: selectedLeft)
+        let leftKeys = combinationsByLeft.keys.filter { $0 != currentKey }
+        guard let newKey = leftKeys.randomElement(),
+              let candidates = combinationsByLeft[newKey],
+              !candidates.isEmpty else {
+            presentToast("No hay otras combinaciones disponibles")
             return
         }
-        let validRights = data.combinations.keys.compactMap { EmojiKitchen.shared.emoji(from: $0) }
 
-        if validRights.contains(selectedRight) {
-            updateSelection(left: newLeft, right: selectedRight)
-        } else if let randomNewRight = validRights.randomElement() {
-            updateSelection(left: newLeft, right: randomNewRight)
-        }
+        let rightKey = normalizedKey(for: selectedRight)
+        let preservingRight = candidates.filter { $0.rightKey == rightKey }.randomElement()
+        let item = preservingRight ?? candidates.randomElement()
+        guard let validItem = item else { return }
+        applySelection(validItem, shouldRecordRecent: true)
     }
 
     func randomizeRightOnly() {
-        guard !currentAvailableRightEmojis.isEmpty,
-              let randomRight = currentAvailableRightEmojis.randomElement() else { return }
-
-        updateSelection(left: selectedLeft, right: randomRight)
+        guard let candidates = combinationsByLeft[normalizedKey(for: selectedLeft)],
+              let item = candidates.randomElement() else {
+            presentToast("No hay combinaciones disponibles para este emoji")
+            return
+        }
+        applySelection(item, shouldRecordRecent: true)
     }
 
     // MARK: - Clearing
 
-    /// Clears just the left base emoji (the central result updates automatically).
+    /// Clears just the left base emoji and invalidates the result.
     func clearLeft() {
         selectedLeft = ""
-        refreshResultOnly()
+        selectedResultUrl = nil
+        currentCombination = nil
+        updateSpecificCombinations(for: "")
     }
 
-    /// Clears just the right base emoji (the central result updates automatically).
+    /// Clears just the right base emoji and invalidates the result.
     func clearRight() {
         selectedRight = ""
-        refreshResultOnly()
+        selectedResultUrl = nil
+        currentCombination = nil
+        updateSpecificCombinations(for: selectedLeft)
     }
 
     /// Empties the central canvas: no base emojis and no merged image.
@@ -305,20 +340,13 @@ class EmojiRepositoryViewModel: ObservableObject {
         selectedLeft = ""
         selectedRight = ""
         selectedResultUrl = nil
-    }
-
-    /// Recomputes only the result image without recording a recent (used by clear actions).
-    private func refreshResultOnly() {
-        let urlString = EmojiKitchen.shared.getCombinationUrl(left: selectedLeft, right: selectedRight)
-        selectedResultUrl = urlString.flatMap { URL(string: $0) }
+        currentCombination = nil
+        specificCombinations = []
     }
 
     // MARK: - Recents
 
-    private func recordRecent(left: String, right: String, urlString: String) {
-        guard let url = URL(string: urlString) else { return }
-        let item = MixedEmojiItem(leftBase: left, rightBase: right, imageUrl: url)
-
+    private func recordRecent(_ item: MixedEmojiItem) {
         recentCombinations.removeAll { $0.pairKey == item.pairKey }
         recentCombinations.insert(item, at: 0)
         if recentCombinations.count > maxRecents {
@@ -333,11 +361,7 @@ class EmojiRepositoryViewModel: ObservableObject {
     }
 
     private func loadRecents() {
-        guard let raw = UserDefaults.standard.array(forKey: recentsKey) as? [[String]] else { return }
-        recentCombinations = raw.compactMap { parts in
-            guard parts.count == 3, let url = URL(string: parts[2]) else { return nil }
-            return MixedEmojiItem(leftBase: parts[0], rightBase: parts[1], imageUrl: url)
-        }
+        recentCombinations = savedItems(forKey: recentsKey)
     }
 
     // MARK: - Favorites
@@ -355,16 +379,24 @@ class EmojiRepositoryViewModel: ObservableObject {
         saveFavorites()
     }
 
-    /// Toggles the favorite state of the *current* equation (if it has a result).
+    /// Toggles the favorite state of the current equation (if it has a result).
     func toggleFavoriteCurrent() {
         guard let url = selectedResultUrl else { return }
-        let item = MixedEmojiItem(leftBase: selectedLeft, rightBase: selectedRight, imageUrl: url)
+        let item = currentCombination ?? MixedEmojiItem(
+            leftBase: selectedLeft,
+            rightBase: selectedRight,
+            imageUrl: url
+        )
         toggleFavorite(item)
     }
 
     func isCurrentFavorite() -> Bool {
         guard let url = selectedResultUrl else { return false }
-        let item = MixedEmojiItem(leftBase: selectedLeft, rightBase: selectedRight, imageUrl: url)
+        let item = currentCombination ?? MixedEmojiItem(
+            leftBase: selectedLeft,
+            rightBase: selectedRight,
+            imageUrl: url
+        )
         return isFavorite(item)
     }
 
@@ -374,28 +406,55 @@ class EmojiRepositoryViewModel: ObservableObject {
     }
 
     private func loadFavorites() {
-        guard let raw = UserDefaults.standard.array(forKey: favoritesKey) as? [[String]] else { return }
-        favoriteCombinations = raw.compactMap { parts in
-            guard parts.count == 3, let url = URL(string: parts[2]) else { return nil }
-            return MixedEmojiItem(leftBase: parts[0], rightBase: parts[1], imageUrl: url)
+        favoriteCombinations = savedItems(forKey: favoritesKey)
+    }
+
+    /// Reads both current and legacy saved entries. If an older entry had its
+    /// operands reversed, recover it only when the reversed URL matches.
+    private func savedItems(forKey key: String) -> [MixedEmojiItem] {
+        guard let raw = UserDefaults.standard.array(forKey: key) else { return [] }
+        return raw.compactMap { entry in
+            guard let parts = entry as? [String],
+                  parts.count == 3,
+                  let url = URL(string: parts[2]) else { return nil }
+            return validatedItem(left: parts[0], right: parts[1], url: url)
         }
+    }
+
+    private func validatedItem(left: String, right: String, url: URL) -> MixedEmojiItem? {
+        let kitchen = EmojiKitchen.shared
+        if let resolved = kitchen.getLatestCombination(left: left, right: right),
+           resolved.imageUrl == url {
+            return item(from: resolved, imageUrl: url)
+        }
+
+        if let reversed = kitchen.getLatestCombination(left: right, right: left),
+           reversed.imageUrl == url {
+            return item(from: reversed, imageUrl: url)
+        }
+
+        // The pair is still valid even if the metadata now points to a newer
+        // image version; preserve the user's saved image in that case.
+        if let resolved = kitchen.getLatestCombination(left: left, right: right) {
+            return item(from: resolved, imageUrl: url)
+        }
+        return nil
     }
 
     // MARK: - Search
 
     /// Basic emoji tables filtered by the trimmed, case-insensitive search
-    /// text. Matches the emoji itself or its metadata keywords; categories
-    /// without matches are omitted.
+    /// text. Matches the emoji, its metadata keywords, or its category name.
     var filteredCategorizedBaseEmojis: [EmojiCategory] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let query = normalizedSearchText(searchText)
         guard !query.isEmpty else { return categorizedBaseEmojis }
 
         return categorizedBaseEmojis.compactMap { category in
+            let categoryMatches = normalizedSearchText(category.name).contains(query)
             let matches = category.emojis.filter { emoji in
-                if emoji.lowercased().contains(query) { return true }
-                if let keywords = emojiKeywords[emoji],
-                   keywords.contains(where: { $0.lowercased().contains(query) }) {
-                    return true
+                if categoryMatches || normalizedSearchText(emoji).contains(query) { return true }
+                if let keywords = emojiKeywords[emoji] {
+                    return keywords.contains { normalizedSearchText($0).contains(query) }
                 }
                 return false
             }
@@ -403,7 +462,21 @@ class EmojiRepositoryViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Clipboard
+    private func normalizedSearchText(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: " ")
+    }
+
+    // MARK: - Feedback and clipboard
+
+    private func presentToast(_ message: String) {
+        toastMessage = message
+        showToast = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            self.showToast = false
+        }
+    }
 
     /// Downloads the current result and writes it to the general pasteboard.
     /// Network and image decoding failures leave the clipboard unchanged.
@@ -412,17 +485,21 @@ class EmojiRepositoryViewModel: ObservableObject {
         Task {
             do {
                 let (data, _) = try await URLSession.shared.data(from: url)
-                if let image = UIImage(data: data) {
-                    UIPasteboard.general.image = image
+                guard let image = UIImage(data: data) else {
                     await MainActor.run {
-                        self.toastMessage = "Copied to clipboard!"
-                        self.showToast = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                            self.showToast = false
-                        }
+                        self.presentToast("No se pudo copiar la imagen")
                     }
+                    return
                 }
-            } catch { print("Failed copy") }
+                UIPasteboard.general.image = image
+                await MainActor.run {
+                    self.presentToast("Copied to clipboard!")
+                }
+            } catch {
+                await MainActor.run {
+                    self.presentToast("No se pudo copiar la imagen")
+                }
+            }
         }
     }
 }

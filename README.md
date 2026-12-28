@@ -20,12 +20,12 @@ The main app allows you to browse all possible combinations and save them to you
 ![Main App Screenshot](Images/main_app.png)
 
 1. **Browse Combos**: Use the first tab to browse all possible combinations. Tapping one will fill in the equation with the emojis to use.
-2. **Browse Categories**: Swipe through the bottom tabs to browse base emojis by category (Smileys, Animals, Food, etc.). The search box filters the base-emoji tables by emoji text or metadata keywords.
+2. **Browse Categories**: Swipe through the bottom tabs to browse base emojis by category (Smileys, Animals, Food, etc.). The top search box and the field beside the tables filter by emoji text, metadata keywords, or category name.
 3. **Select Emojis**: Choose a base emoji on the second tab, or use the **Randomize** buttons (dice icons) to let fate decide. Choosing a base emoji creates a real merged combination.
 4. **Recents and Favorites**: The second tab includes horizontal **Recientes** and **Favoritos** sections. The third tab also shows recent creations and favorites below the examples. Tap an item to restore its equation; long-press a combination to add or remove it from favorites.
 5. **View Result**: The mixed emoji will appear on the righthand side of the equation.
 6. **Copy**: Tap the **Copy** button to save the image to your clipboard.
-7. **Clear**: Use the **xmark** badge to clear either operand, or the **trash** badge to clear the whole equation. The star beside the result toggles its favorite state.
+7. **Clear**: Use the **xmark** badge to clear either operand, or the **trash** badge to clear the whole equation. The trash control remains available while an operand is present, even if its image has not loaded. The star beside the result toggles its favorite state.
 
 Recent and favorite combinations are stored locally in the app and remain available after restarting it.
 

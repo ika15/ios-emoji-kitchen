@@ -34,9 +34,10 @@ The main lookup path is:
 ```text
 Base emoji
   → EmojiKitchen.toCodepoint(emoji:)
-  → Gboard/EmojiData/<left-codepoint>.json
-  → combinations[<right-codepoint>]
+  → Gboard/EmojiData/<operand-codepoint>.json
+  → combinations[<other-operand-codepoint>]
   → entry with isLatest == true
+  → leftEmojiCodepoint + rightEmojiCodepoint (actual orientation)
   → gStaticUrl
   → AsyncImage (app) or URLSession/Data(contentsOf:) (keyboard)
 ```
@@ -44,12 +45,12 @@ Base emoji
 `EmojiData` contains:
 
 - `category` and optional `keywords`, used for grouping and app search.
-- `combinations`, a dictionary keyed by the **right** emoji codepoint.
-- One or more `EmojiCombination` entries per right emoji, each with `gStaticUrl` and `isLatest`.
+- `combinations`, a dictionary keyed by the **other** emoji codepoint; the entry's orientation fields determine which operand is left and which is right.
+- One or more `EmojiCombination` entries per other operand, each with `gStaticUrl`, `isLatest`, and the actual left/right orientation fields.
 
-Codepoints are lowercase hexadecimal Unicode scalar values separated by `-`, for example `1f600` or `1f468-200d-1f469`. `EmojiKitchen` also tries the `FE0F` variation-selector variant when a lookup fails. A missing metadata file, an unknown right codepoint, or the absence of a latest combination produces no result URL.
+Codepoints are lowercase hexadecimal Unicode scalar values separated by `-`, for example `1f600` or `1f468-200d-1f469`. `EmojiKitchen` also tries `FE0F` variation-selector variants when a lookup fails. A missing metadata file, an unknown operand codepoint, or the absence of a latest combination produces no result URL.
 
-The app builds its grids from the `isLatest` entries. The keyboard resolves the URL when the equation is complete and downloads the image in the background.
+The orientation fields on each combination are authoritative: a JSON file can contain the file emoji as either the left or the right operand. The app reads every `isLatest` entry, resolves its actual left/right pair, and deduplicates the global catalog by normalized ordered pair. This avoids both reversed equations and duplicate grid cells. The keyboard uses the same orientation-aware lookup when the equation is complete and downloads the image in the background.
 
 ## 4. App state and persistence
 
@@ -70,7 +71,7 @@ Recents and favorites are persisted in `UserDefaults` under:
 
 Each saved entry is an array of three strings: left emoji, right emoji, and absolute image URL. Recents are limited to 40 items; favorites have no explicit limit. The initial default selection is not added to recents. Clearing an operand or the canvas does not create a new recent entry.
 
-The app search filters base emojis by the emoji text or its metadata keywords, using a trimmed, case-insensitive query. Categories are display groupings; categories without matches are omitted.
+The app search filters base emojis by the emoji text, its metadata keywords, or its category name, using a trimmed, case-insensitive query. Underscores in keywords are treated as spaces. The top field and the field beside the basic tables share the same query; categories without matches are omitted.
 
 ## 5. Main app UI
 
@@ -82,7 +83,7 @@ The app search filters base emojis by the emoji text or its metadata keywords, u
 - `specificMixed` shows combinations for the current left emoji, followed by recent creations and favorites.
 - Tapping a combination calls `selectCombination`, which restores its equation.
 - Long-pressing a combination opens the favorite/unfavorite context menu.
-- The `xmark` badges clear an individual operand; the trash badge clears the whole canvas.
+- The `xmark` badges clear an individual operand; the trash badge clears the whole canvas and remains available when an operand exists but its image has not resolved.
 
 Remote images require network access. An unavailable image is shown as a loading or error placeholder rather than a local fallback image.
 
@@ -118,12 +119,18 @@ Open `Emoji Kitchen.xcodeproj` in Xcode and allow Xcode to resolve the `ISEmojiV
 
 For the keyboard, enable **Allow Full Access** so it can fetch remote images and use the pasteboard.
 
-There is no automated test target in this repository. After a change, manually check at least:
+There is no automated iOS test target in this repository. A repeatable data-contract check is available with:
 
-- A base emoji from `basePicker` produces a real merged result.
-- Search finds emojis by their keywords and clears correctly.
-- Recent and favorite items survive an app restart.
-- Tapping a recent/favorite item restores its equation.
+```bash
+python3 Tests/test_emoji_data.py
+```
+
+It validates orientation, deduplication, resource coverage, FE0F identities, search keywords, and a left-hand candidate for every base emoji. It does not replace an iOS build or a device/network test. After a change, manually check at least:
+
+- A base emoji from `basePicker` produces a real merged result whose left/right orientation matches the equation; grid cells are not duplicated.
+- Search finds emojis by keywords and category names in both search fields and clears correctly.
+- Recent and favorite items survive an app restart, including items saved by the older reversed-orientation implementation.
+- Tapping a recent/favorite item restores its equation and saved image.
 - Each clear control affects only its intended operand or the whole canvas.
 - Copy works with a valid result and does nothing without one.
 - The keyboard still resolves, displays, copies, and clears combinations.
