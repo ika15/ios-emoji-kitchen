@@ -7,6 +7,13 @@
 import UIKit
 import ISEmojiView /// [ISEmojiView](github.com/isaced/ISEmojiView)
 
+// UIKit controller for the custom keyboard extension.
+//
+// Unlike the standalone SwiftUI app, this controller keeps its equation in
+// `selectedEmojis`. It resolves combination images through `EmojiKitchen` and
+// copies valid results to the pasteboard for use in other apps.
+
+/// The custom keyboard's UIKit controller and `ISEmojiView` delegate.
 class KeyboardViewController: UIInputViewController, EmojiViewDelegate {
     var topBarView: UIView!
     var equationStackView: UIStackView!
@@ -16,6 +23,7 @@ class KeyboardViewController: UIInputViewController, EmojiViewDelegate {
     var equalsLabel: UILabel!
     var resultImageView: UIImageView!
 
+    /// The current equation, in selection order. At most two items are kept.
     var selectedEmojis: [String] = []
 
     override func viewDidLoad() {
@@ -126,6 +134,7 @@ class KeyboardViewController: UIInputViewController, EmojiViewDelegate {
         return finalCategories
     }
 
+    /// Adds the selected emoji to the equation, starting over after two items.
     func emojiViewDidSelectEmoji(_ emoji: String, emojiView: EmojiView) {
         if selectedEmojis.count >= 2 {
             selectedEmojis = [emoji]
@@ -224,6 +233,7 @@ class KeyboardViewController: UIInputViewController, EmojiViewDelegate {
         }
     }
     
+    /// Copies the displayed result and clears the keyboard equation.
     @objc func handleResultTap() {
         guard let image = resultImageView.image else { return }
 
@@ -234,6 +244,7 @@ class KeyboardViewController: UIInputViewController, EmojiViewDelegate {
         
     }
     
+    /// Renders the current operands and starts image resolution when both exist.
     func updateTopBar() {
         leftEmojiLabel.text = ""
         rightEmojiLabel.text = ""
@@ -258,6 +269,9 @@ class KeyboardViewController: UIInputViewController, EmojiViewDelegate {
         }
     }
     
+    /// Resolves and downloads the result image, then updates the UI and
+    /// pasteboard on the main thread. Invalid or unavailable images show an
+    /// error placeholder.
     func handleCombination(left: String, right: String) {
         resultImageView.alpha = 0.5
         

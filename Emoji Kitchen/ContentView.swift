@@ -6,6 +6,13 @@
 
 import SwiftUI
 
+// Root SwiftUI view for the standalone app.
+//
+// This type builds the header, search field, and three pages. Business state
+// and persistence live in `EmojiRepositoryViewModel`; this view only renders
+// that state and forwards user actions to it.
+
+/// The root view for the standalone app.
 struct ContentView: View {
     @StateObject private var viewModel = EmojiRepositoryViewModel()
 
@@ -51,6 +58,7 @@ struct ContentView: View {
 
     // MARK: - Header
 
+    /// The current equation and its randomize, copy, favorite, and clear actions.
     var headerSection: some View {
         VStack(spacing: 16) {
             HStack(spacing: 12) {
@@ -164,6 +172,7 @@ struct ContentView: View {
 
     // MARK: - Search
 
+    /// Search field for the base-emoji tables on the `basePicker` page.
     var searchBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundColor(.gray)
@@ -190,6 +199,7 @@ struct ContentView: View {
 
     // MARK: - Pages
 
+    /// The first page: every loaded combination in an adaptive grid.
     var allCombinationsPageView: some View {
         ScrollView {
             LazyVGrid(columns: mixedColumns, spacing: 12) {
@@ -204,6 +214,7 @@ struct ContentView: View {
         .background(Color.black)
     }
 
+    /// Recents, favorites, and the searchable basic-emoji tables.
     var baseEmojiPickerPageView: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20, pinnedViews: [.sectionHeaders]) {
@@ -275,6 +286,8 @@ struct ContentView: View {
         .background(Color.black)
     }
 
+    /// Examples for the current left emoji, followed by recent creations and
+    /// favorites.
     var specificCombinationsPageView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -411,6 +424,8 @@ struct ContentView: View {
         .zIndex(100)
     }
 
+    /// Loads a remote image and provides explicit loading, success, and failure
+    /// states. The same component is used by the header and all grids.
     func resultImageView(url: URL?, size: CGFloat) -> some View {
         AsyncImage(url: url) { phase in
             switch phase {

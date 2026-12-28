@@ -8,6 +8,10 @@ The layout for the emoji keyboard extension was provided by [isaced's ISEmojiVie
 
 (Tested on iOS 26 with both Xcode and AltStore.)
 
+## Project documentation
+
+See [Architecture and maintenance](Docs/ARCHITECTURE.md) for the two targets, the combination data flow, persistence, generated emoji files, and a manual testing checklist.
+
 ## Usage
 
 ### Main App
@@ -16,10 +20,14 @@ The main app allows you to browse all possible combinations and save them to you
 ![Main App Screenshot](Images/main_app.png)
 
 1. **Browse Combos**: Use the first tab to browse all possible combinations. Tapping one will fill in the equation with the emojis to use.
-2. **Browse Categories**: Use the bottom tabs (swipe right) to filter specific base emojis by category (Smileys, Animals, Food, etc.).
-3. **Select Emojis**: Choose a base emoji on the second tab, or use the **Randomize** buttons (dice icons) to let fate decide.
-4. **View Result**: The mixed emoji will appear on the righthand side of the equation.
-5. **Copy**: Tap the **Copy** button to save the image to your clipboard. 
+2. **Browse Categories**: Swipe through the bottom tabs to browse base emojis by category (Smileys, Animals, Food, etc.). The search box filters the base-emoji tables by emoji text or metadata keywords.
+3. **Select Emojis**: Choose a base emoji on the second tab, or use the **Randomize** buttons (dice icons) to let fate decide. Choosing a base emoji creates a real merged combination.
+4. **Recents and Favorites**: The second tab includes horizontal **Recientes** and **Favoritos** sections. The third tab also shows recent creations and favorites below the examples. Tap an item to restore its equation; long-press a combination to add or remove it from favorites.
+5. **View Result**: The mixed emoji will appear on the righthand side of the equation.
+6. **Copy**: Tap the **Copy** button to save the image to your clipboard.
+7. **Clear**: Use the **xmark** badge to clear either operand, or the **trash** badge to clear the whole equation. The star beside the result toggles its favorite state.
+
+Recent and favorite combinations are stored locally in the app and remain available after restarting it.
 
 ---
 
@@ -67,13 +75,13 @@ Follow these steps to build the .ipa file yourself using Xcode and a (free!) App
 
 ```zsh
 git clone https://github.com/krisub/ios-emoji-kitchen.git
-````
+```
 
 3. Navigate to the project folder and open the Xcode project or workspace
 
 ```zsh
 cd ios-emoji-kitchen
-open `Emoji Kitchen.xcodeproj`
+open "Emoji Kitchen.xcodeproj"
 ```
 
 ---

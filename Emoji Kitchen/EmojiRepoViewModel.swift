@@ -6,12 +6,20 @@
 
 import SwiftUI
 
+// Coordinates the standalone app's state and user actions.
+//
+// The view model reads emoji metadata through `EmojiKitchen`, keeps the
+// current equation, and owns the app-only recents and favorites. The keyboard
+// extension has its own state and does not use this view model.
+
+/// The three pages displayed by the app's bottom tab view.
 enum BottomPageState {
     case allMixed
     case basePicker
     case specificMixed
 }
 
+/// A displayable combination and the two base emojis that produced it.
 struct MixedEmojiItem: Identifiable {
     let id = UUID()
     let leftBase: String
@@ -22,12 +30,19 @@ struct MixedEmojiItem: Identifiable {
     var pairKey: String { "\(leftBase)|\(rightBase)" }
 }
 
+/// A named group of base emojis shown in the picker.
 struct EmojiCategory: Identifiable {
     let id = UUID()
     let name: String
     var emojis: [String]
 }
 
+/// Main-actor state and behavior for the standalone SwiftUI app.
+///
+/// Loading is performed away from the main actor and the published values are
+/// assigned back on the main actor. Selection methods are synchronous because
+/// metadata lookup is local; image downloading is handled by the UI or by the
+/// clipboard task.
 @MainActor
 class EmojiRepositoryViewModel: ObservableObject {
     @Published var currentPage: BottomPageState = .allMixed
@@ -93,6 +108,8 @@ class EmojiRepositoryViewModel: ObservableObject {
 
     // MARK: - Data loading
 
+    /// Loads all base-emoji metadata and builds the app's grids off the main
+    /// actor, then publishes the results on the main actor.
     func loadAllData() {
         isLoading = true
         let emojisToLoad = self.allBaseEmojis
@@ -366,8 +383,9 @@ class EmojiRepositoryViewModel: ObservableObject {
 
     // MARK: - Search
 
-    /// Basic emoji tables filtered by the search text (matches emoji keywords,
-    /// the emoji itself and the category name).
+    /// Basic emoji tables filtered by the trimmed, case-insensitive search
+    /// text. Matches the emoji itself or its metadata keywords; categories
+    /// without matches are omitted.
     var filteredCategorizedBaseEmojis: [EmojiCategory] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return categorizedBaseEmojis }
@@ -387,6 +405,8 @@ class EmojiRepositoryViewModel: ObservableObject {
 
     // MARK: - Clipboard
 
+    /// Downloads the current result and writes it to the general pasteboard.
+    /// Network and image decoding failures leave the clipboard unchanged.
     func copyImageToClipboard() {
         guard let url = selectedResultUrl else { return }
         Task {
