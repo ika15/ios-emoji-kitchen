@@ -20,7 +20,8 @@ The keyboard uses the [`ISEmojiView`](https://github.com/isaced/ISEmojiView) Swi
 | `Emoji Kitchen/ContentView.swift` | Universal SwiftUI header, search bar, three pages, grids, and reusable UI components. |
 | `Emoji Kitchen/GlassStyles.swift` | Adaptive iOS/macOS colors and Liquid Glass with Material fallback. |
 | `Emoji Kitchen/EmojiRepoViewModel.swift` | App state, oriented selection, search, recents, favorites, clearing, and UIKit/AppKit clipboard actions. |
-| `WebPreview/` | Standalone editable HTML alternative with the full compact catalog and batched rendering. |
+| `src/`, `public/`, `scripts/` | Recovered local React/Vite studio, bundled Android/iOS artwork, catalog, rendering, export and packaging tools. |
+| `WebPreview/` | Legacy standalone pair viewer; use the local studio for multi-emoji creation and sticker export. |
 | `Gboard/EmojiKitchen.swift` | Shared codepoint conversion and lookup of combination metadata and image URLs. |
 | `Gboard/EmojiList.swift` | Generated lists of base emojis grouped by category. Do not edit by hand. |
 | `Gboard/KeyboardViewController.swift` | Keyboard UI and equation flow. |
@@ -122,7 +123,7 @@ Open `Emoji Kitchen.xcodeproj` in Xcode and allow Xcode to resolve the `ISEmojiV
 
 For the keyboard, enable **Allow Full Access** so it can fetch remote images and use the pasteboard. On macOS, verify copying through `NSPasteboard`; on iOS, verify `UIPasteboard`.
 
-For a quick interaction check without Xcode, run `python3 -m http.server 8000 --bind 0.0.0.0 --directory WebPreview` and open the supplied preview. The standalone version supports manual editing and the full catalog; see `WebPreview/README.md` for regeneration, tests, and network limitations.
+For the recovered local studio, run `npm ci`, `npm test`, `npm run build`, and `npm run local`; see `Docs/WEB_LOCAL.md` for the autonomous ZIP and all web flows. The legacy pair viewer can still be checked with `python3 -m http.server 8000 --bind 0.0.0.0 --directory WebPreview`; see `WebPreview/README.md` for its regeneration, tests, and remote-image limitations.
 
 There is no automated iOS test target in this repository. A repeatable data-contract check is available with:
 

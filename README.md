@@ -8,21 +8,32 @@ The layout for the emoji keyboard extension was provided by [isaced's ISEmojiVie
 
 (iOS 26 was tested with Xcode and AltStore. Native macOS support is configured for Xcode but still needs an Xcode build and device/window validation.)
 
+## Estudio web local completo
+
+La versión web recuperada permite crear y exportar stickers **sin la aplicación iOS/macOS**. Incluye 1.943 emojis, búsqueda por categorías y descripciones, estilos Android/iOS con recursos locales, combinaciones de 2 a 8 emojis encadenando pares reales cuando están disponibles, guardado en carpeta y exportación transparente para WhatsApp, iMessage, Signal y Telegram.
+
+- [Guía de uso local y formatos](Docs/WEB_LOCAL.md)
+- [Descargar el ZIP autónomo](releases/README.md)
+- [Fuentes, límites y derechos](Docs/INVESTIGACION.md)
+
+Para usar el código desde este repositorio:
+
+```bash
+npm ci
+npm run local
+```
+
+El ZIP descargable incluye el build y todos los recursos necesarios; solo requiere Python 3 para el servidor local opcional, no Node.js ni Internet durante el uso. Para más detalles, consulta la guía del ZIP.
+
 ## Project documentation
 
-See [Architecture and maintenance](Docs/ARCHITECTURE.md) for the two targets, the combination data flow, persistence, generated emoji files, and a manual testing checklist.
+See [Architecture and maintenance](Docs/ARCHITECTURE.md) for the two native targets, the combination data flow, persistence, generated emoji files, and a manual testing checklist. The recovered web studio is documented separately in [WEB_LOCAL.md](Docs/WEB_LOCAL.md).
 
 ## Usage
 
-### Quick HTML prototype
+### Visor web anterior de pares
 
-For a dependency-free interaction check without Xcode, run:
-
-```bash
-python3 -m http.server 8000 --bind 0.0.0.0 --directory WebPreview
-```
-
-Open the preview URL supplied by the environment. The standalone prototype includes editable operands, a searchable 618-emoji picker, all 144,345 oriented combinations, batched rendering, recents, favorites, randomization, clearing, and image fallbacks; see [WebPreview/README.md](WebPreview/README.md). It does not require the app, but remote PNGs require network access.
+El visor anterior se conserva en `WebPreview` como referencia de pares y tiene instrucciones en [WebPreview/README.md](WebPreview/README.md). El estudio completo anterior es la versión principal; el visor antiguo usa imágenes remotas y no incluye los recursos ni la exportación del estudio.
 
 ### Main App
 The main app allows you to browse all possible combinations and save them to your clipboard.
