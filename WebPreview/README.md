@@ -1,6 +1,8 @@
-# Emoji Kitchen web prototype
+# Emoji Kitchen web prototype (versión anterior de pares)
 
-A standalone, dependency-free HTML alternative for trying and using Emoji Kitchen without opening Xcode or the iOS/macOS app. It uses the real oriented metadata from `Gboard/EmojiData`; it is not a 12-emoji or 14-example demo.
+> Esta es la versión anterior del visor de pares. Para la herramienta completa con hasta 8 emojis, estilos Android/iOS locales, búsqueda por categorías, guardado en carpeta y exportación de stickers, usa [Emoji Kitchen Studio](../Docs/WEB_LOCAL.md) o el [ZIP descargable](../releases/README.md).
+
+A standalone, dependency-free HTML alternative for trying and using Emoji Kitchen without opening Xcode or the iOS/macOS app. It uses the real oriented metadata from `Gboard/EmojiData`; it is not a 12-emoji or 14-example demo. Its remote PNG images still require network access; the complete studio bundles local artwork instead.
 
 ## From the ZIP
 

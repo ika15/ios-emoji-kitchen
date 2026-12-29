@@ -2,3 +2,10 @@
 Products/
 __pycache__/
 *.py[cod]
+node_modules/
+dist/
+.cache/
+playwright-report/
+test-results/
+releases/*.zip
+!releases/emoji-kitchen-web.zip
