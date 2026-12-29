@@ -27,7 +27,7 @@ El ZIP contiene el build, el catálogo, las fuentes, los sprites y las ilustraci
 - **618 bases de Gboard** y el índice de **144.345 pares orientados**.
 - **4.500 ilustraciones originales de pares** incluidas en `art/`; no hace falta descargarlas al usar la aplicación.
 - Sprites Android/Google y iOS/Apple incluidos en `sprites/`; las 618 bases de Gboard tienen gráficos locales de cuadrícula en ambos estilos.
-- Combinaciones de **2 a 8 emojis**, con operandos editables, selección por categoría, búsqueda sin acentos, aleatorizado, favoritos y recientes locales.
+- Combinaciones de **2 a 8 emojis**, con operandos editables, selección por categoría, búsqueda sin acentos, aleatorizado y favoritos locales.
 - Exportación PNG o WebP con canal alfa, contorno blanco opcional y guardado en Descargas o en una carpeta elegida.
 
 ### Cómo se combinan más de dos emojis
