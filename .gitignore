@@ -8,3 +8,4 @@ dist/
 playwright-report/
 test-results/
 releases/*.zip
+!releases/emoji-kitchen-web.zip
