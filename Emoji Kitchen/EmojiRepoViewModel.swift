@@ -6,6 +6,12 @@
 
 import SwiftUI
 
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
+
 // Coordinates the standalone app's state and user actions.
 //
 // The view model reads emoji metadata through `EmojiKitchen`, keeps the
@@ -147,7 +153,6 @@ class EmojiRepositoryViewModel: ObservableObject {
             var loadedItems: [MixedEmojiItem] = []
             var tempCategories: [String: [String]] = [:]
             var tempKeywords: [String: [String]] = [:]
-            var tempByLeft: [String: [MixedEmojiItem]] = [:]
             var seenPairs = Set<String>()
             let kitchen = EmojiKitchen.shared
 
@@ -176,7 +181,6 @@ class EmojiRepositoryViewModel: ObservableObject {
                         )
                         guard seenPairs.insert(item.pairKey).inserted else { continue }
                         loadedItems.append(item)
-                        tempByLeft[item.leftKey, default: []].append(item)
                     }
                 }
             }
@@ -192,7 +196,7 @@ class EmojiRepositoryViewModel: ObservableObject {
             let items = loadedItems
             await MainActor.run {
                 self.allCombinations = items
-                self.combinationsByLeft = tempByLeft
+                self.combinationsByLeft = Dictionary(grouping: items, by: \.leftKey)
                 self.categorizedBaseEmojis = finalCategories
                 self.emojiKeywords = tempKeywords
                 self.isLoading = false
@@ -219,12 +223,20 @@ class EmojiRepositoryViewModel: ObservableObject {
         applySelection(item(from: resolved), shouldRecordRecent: didInitialLoad)
     }
 
+    /// Returns only combinations whose actual left operand matches `key`.
+    /// The global catalog is authoritative; the indexed copy is a fallback for
+    /// callers that need to use it while the catalog is being rebuilt.
+    private func candidatesForLeft(_ key: String) -> [MixedEmojiItem] {
+        let catalog = allCombinations.filter { $0.leftKey == key }
+        return catalog.isEmpty ? (combinationsByLeft[key] ?? []) : catalog
+    }
+
     private func updateSpecificCombinations(for base: String) {
         guard !base.isEmpty else {
             specificCombinations = []
             return
         }
-        specificCombinations = combinationsByLeft[normalizedKey(for: base)] ?? []
+        specificCombinations = candidatesForLeft(normalizedKey(for: base))
     }
 
     /// Sets the equation from a previously created combination, preserving its
@@ -236,17 +248,19 @@ class EmojiRepositoryViewModel: ObservableObject {
     /// Called when a basic emoji is tapped from the picker. The selected emoji
     /// must be the actual left operand of a latest metadata combination.
     func selectBaseEmojiFromPicker(_ emoji: String) {
-        let item: MixedEmojiItem?
-        if let cached = combinationsByLeft[normalizedKey(for: emoji)]?.randomElement() {
-            item = cached
-        } else if let resolved = EmojiKitchen.shared.latestCombinations(forLeft: emoji).randomElement() {
-            item = self.item(from: resolved)
-        } else {
-            item = nil
-        }
+        let key = normalizedKey(for: emoji)
+        // Never invent a reversed pair when metadata was stored by the other
+        // operand; candidatesForLeft preserves the resolved orientation.
+        let candidates = candidatesForLeft(key)
+        let alternatives = candidates.count > 1 && currentCombination != nil
+            ? candidates.filter { $0.pairKey != currentCombination?.pairKey }
+            : candidates
 
-        guard let validItem = item else {
-            presentToast("No hay combinaciones disponibles para este emoji")
+        guard let validItem = (alternatives.isEmpty ? candidates : alternatives).randomElement(),
+              validItem.leftKey == key else {
+            presentToast(allCombinations.isEmpty
+                ? "Las combinaciones todavía se están cargando"
+                : "No hay combinaciones disponibles para este emoji")
             return
         }
 
@@ -283,8 +297,19 @@ class EmojiRepositoryViewModel: ObservableObject {
 
     // MARK: - Randomize
 
+    /// Avoids returning the equation that is already on screen when another
+    /// valid alternative exists. This matters for one-candidate left operands.
+    private func randomItemExcludingCurrent(from items: [MixedEmojiItem]) -> MixedEmojiItem? {
+        guard !items.isEmpty else { return nil }
+        if items.count > 1, let current = currentCombination {
+            let alternatives = items.filter { $0.pairKey != current.pairKey }
+            if !alternatives.isEmpty { return alternatives.randomElement() }
+        }
+        return items.randomElement()
+    }
+
     func randomizeAll() {
-        guard let item = allCombinations.randomElement() else {
+        guard let item = randomItemExcludingCurrent(from: allCombinations) else {
             presentToast("Las combinaciones todavía se están cargando")
             return
         }
@@ -293,10 +318,13 @@ class EmojiRepositoryViewModel: ObservableObject {
 
     func randomizeLeftOnly() {
         let currentKey = normalizedKey(for: selectedLeft)
-        let leftKeys = combinationsByLeft.keys.filter { $0 != currentKey }
-        guard let newKey = leftKeys.randomElement(),
-              let candidates = combinationsByLeft[newKey],
-              !candidates.isEmpty else {
+        let leftKeys = Set(allCombinations.map { $0.leftKey }).filter { $0 != currentKey }
+        guard let newKey = leftKeys.randomElement() else {
+            presentToast("No hay otras combinaciones disponibles")
+            return
+        }
+        let candidates = candidatesForLeft(newKey)
+        guard !candidates.isEmpty else {
             presentToast("No hay otras combinaciones disponibles")
             return
         }
@@ -309,8 +337,9 @@ class EmojiRepositoryViewModel: ObservableObject {
     }
 
     func randomizeRightOnly() {
-        guard let candidates = combinationsByLeft[normalizedKey(for: selectedLeft)],
-              let item = candidates.randomElement() else {
+        let key = normalizedKey(for: selectedLeft)
+        let candidates = candidatesForLeft(key)
+        guard let item = randomItemExcludingCurrent(from: candidates) else {
             presentToast("No hay combinaciones disponibles para este emoji")
             return
         }
@@ -478,6 +507,22 @@ class EmojiRepositoryViewModel: ObservableObject {
         }
     }
 
+    /// Writes decoded image data to the platform pasteboard. UIKit and AppKit
+    /// are isolated so the same view model can be built for iOS and macOS.
+    private func writeImageToPasteboard(data: Data) -> Bool {
+        #if canImport(UIKit)
+        guard let image = UIImage(data: data) else { return false }
+        UIPasteboard.general.image = image
+        return true
+        #elseif canImport(AppKit)
+        guard let image = NSImage(data: data) else { return false }
+        _ = NSPasteboard.general.clearContents()
+        return NSPasteboard.general.writeObjects([image])
+        #else
+        return false
+        #endif
+    }
+
     /// Downloads the current result and writes it to the general pasteboard.
     /// Network and image decoding failures leave the clipboard unchanged.
     func copyImageToClipboard() {
@@ -485,15 +530,11 @@ class EmojiRepositoryViewModel: ObservableObject {
         Task {
             do {
                 let (data, _) = try await URLSession.shared.data(from: url)
-                guard let image = UIImage(data: data) else {
-                    await MainActor.run {
-                        self.presentToast("No se pudo copiar la imagen")
-                    }
-                    return
+                let copied = await MainActor.run {
+                    self.writeImageToPasteboard(data: data)
                 }
-                UIPasteboard.general.image = image
                 await MainActor.run {
-                    self.presentToast("Copied to clipboard!")
+                    self.presentToast(copied ? "Copied to clipboard!" : "No se pudo copiar la imagen")
                 }
             } catch {
                 await MainActor.run {

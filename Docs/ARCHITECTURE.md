@@ -6,8 +6,8 @@ This document describes how the two targets in **Emoji Kitchen** share data and 
 
 | Target | Product | UI framework | Entry point |
 | --- | --- | --- | --- |
-| `Emoji Kitchen` | Standalone iOS app | SwiftUI | `Emoji Kitchen/emoji_kitchenApp.swift` → `ContentView` |
-| `Gboard` | Custom keyboard extension | UIKit + `ISEmojiView` | `Gboard/KeyboardViewController.swift` |
+| `Emoji Kitchen` | Universal standalone iOS/macOS app | SwiftUI | `Emoji Kitchen/emoji_kitchenApp.swift` → `ContentView` |
+| `Gboard` | iOS custom keyboard extension | UIKit + `ISEmojiView` | `Gboard/KeyboardViewController.swift` |
 
 The targets share the emoji data access code, but they do **not** share UI state. The app uses `EmojiRepositoryViewModel`; the keyboard keeps its own `selectedEmojis` array in `KeyboardViewController`.
 
@@ -17,8 +17,10 @@ The keyboard uses the [`ISEmojiView`](https://github.com/isaced/ISEmojiView) Swi
 
 | Path | Purpose |
 | --- | --- |
-| `Emoji Kitchen/ContentView.swift` | SwiftUI header, search bar, three pages, grids, and reusable UI components. |
-| `Emoji Kitchen/EmojiRepoViewModel.swift` | App state, selection, search, recents, favorites, clearing, and clipboard actions. |
+| `Emoji Kitchen/ContentView.swift` | Universal SwiftUI header, search bar, three pages, grids, and reusable UI components. |
+| `Emoji Kitchen/GlassStyles.swift` | Adaptive iOS/macOS colors and Liquid Glass with Material fallback. |
+| `Emoji Kitchen/EmojiRepoViewModel.swift` | App state, oriented selection, search, recents, favorites, clearing, and UIKit/AppKit clipboard actions. |
+| `WebPreview/` | Standalone editable HTML alternative with the full compact catalog and batched rendering. |
 | `Gboard/EmojiKitchen.swift` | Shared codepoint conversion and lookup of combination metadata and image URLs. |
 | `Gboard/EmojiList.swift` | Generated lists of base emojis grouped by category. Do not edit by hand. |
 | `Gboard/KeyboardViewController.swift` | Keyboard UI and equation flow. |
@@ -62,7 +64,7 @@ The orientation fields on each combination are authoritative: a JSON file can co
 - `searchText` and the derived `filteredCategorizedBaseEmojis`.
 - `recentCombinations` and `favoriteCombinations`.
 
-A `MixedEmojiItem` contains the left emoji, right emoji, and result URL. Its `pairKey` (`left|right`) is the identity used to deduplicate recents and favorites.
+A `MixedEmojiItem` contains the left emoji, right emoji, and result URL. Its `pairKey` (`left|right`) is the identity used to deduplicate recents and favorites. The global oriented catalog is authoritative for base-picker selection and right-operand randomization; the indexed copy is derived from that same catalog. Randomization excludes the current pair when another valid alternative exists.
 
 Recents and favorites are persisted in `UserDefaults` under:
 
@@ -77,7 +79,8 @@ The app search filters base emojis by the emoji text, its metadata keywords, or 
 
 `ContentView` is responsible for presentation only. User actions are delegated to the view model.
 
-- The header shows `left + right = result`, with randomize, copy, favorite, and clear controls.
+- The header shows `left + right = result`, with randomize, copy, favorite, and clear controls. It uses Liquid Glass on iOS/macOS 26 and a standard Material fallback on earlier systems; buttons keep the system control style rather than nesting glass effects.
+- Colors and the pasteboard are platform-adaptive: UIKit on iOS and AppKit on macOS. The iOS page-tab style is guarded so macOS uses its automatic tab style.
 - `allMixed` shows all loaded combinations.
 - `basePicker` shows recents, favorites, and the searchable base-emoji tables.
 - `specificMixed` shows combinations for the current left emoji, followed by recent creations and favorites.
@@ -85,7 +88,7 @@ The app search filters base emojis by the emoji text, its metadata keywords, or 
 - Long-pressing a combination opens the favorite/unfavorite context menu.
 - The `xmark` badges clear an individual operand; the trash badge clears the whole canvas and remains available when an operand exists but its image has not resolved.
 
-Remote images require network access. An unavailable image is shown as a loading or error placeholder rather than a local fallback image.
+Remote images require network access. An unavailable image is shown as a loading or error placeholder rather than a local fallback image. The HTML prototype has the same explicit fallback and includes the full compact catalog (618 base emojis and 144,345 oriented pairs), with editable operands and batched rendering.
 
 ## 6. Keyboard flow
 
@@ -115,19 +118,23 @@ Do not hand-edit generated files when the source metadata changes. Update or rep
 
 ## 8. Building and checking changes
 
-Open `Emoji Kitchen.xcodeproj` in Xcode and allow Xcode to resolve the `ISEmojiView` package. The project currently configures an iOS 26.2 deployment target. Signing is required to install the app or extension on a device.
+Open `Emoji Kitchen.xcodeproj` in Xcode and allow Xcode to resolve the `ISEmojiView` package. The universal `Emoji Kitchen` target uses `SDKROOT = auto` and supports iOS 26.2 and macOS 26.0. Choose an iOS destination for the app or **My Mac** for the native macOS destination. The `Gboard` extension remains iOS-only; its source, package, target dependency, and embed phase are filtered out of macOS builds. `Emoji Kitchen.xcodeproj/macOS.entitlements` enables App Sandbox and network-client access only for macOS so remote images can load. Signing is required to install the app or extension on a device.
 
-For the keyboard, enable **Allow Full Access** so it can fetch remote images and use the pasteboard.
+For the keyboard, enable **Allow Full Access** so it can fetch remote images and use the pasteboard. On macOS, verify copying through `NSPasteboard`; on iOS, verify `UIPasteboard`.
+
+For a quick interaction check without Xcode, run `python3 -m http.server 8000 --bind 0.0.0.0 --directory WebPreview` and open the supplied preview. The standalone version supports manual editing and the full catalog; see `WebPreview/README.md` for regeneration, tests, and network limitations.
 
 There is no automated iOS test target in this repository. A repeatable data-contract check is available with:
 
 ```bash
 python3 Tests/test_emoji_data.py
+python3 Tests/test_web_preview.py
 ```
 
-It validates orientation, deduplication, resource coverage, FE0F identities, search keywords, and a left-hand candidate for every base emoji. It does not replace an iOS build or a device/network test. After a change, manually check at least:
+The first suite validates orientation, deduplication, resource coverage, FE0F identities, search keywords, and a left-hand candidate for every base emoji. The web suite validates the generated full catalog, URL reconstruction, and editable controls. Neither suite replaces an iOS build or a device/network test. After a change, manually check at least:
 
-- A base emoji from `basePicker` produces a real merged result whose left/right orientation matches the equation; grid cells are not duplicated.
+- A base emoji from `basePicker` produces a real merged result whose left/right orientation matches the equation; grid cells are not duplicated. Repeat this on both iOS and macOS, including an emoji whose metadata is stored by the other operand.
+- Randomize left, right, and both never returns the current pair when another valid alternative exists.
 - Search finds emojis by keywords and category names in both search fields and clears correctly.
 - Recent and favorite items survive an app restart, including items saved by the older reversed-orientation implementation.
 - Tapping a recent/favorite item restores its equation and saved image.

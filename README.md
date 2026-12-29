@@ -1,18 +1,28 @@
 # Emoji Kitchen
 
-The [Gboard Emoji Kitchen](https://jenniferdaniel.substack.com/p/introducing-emoji-kitchen-) for iOS, available as both a standalone app and a custom keyboard extension. Mix your favorite emojis to create unique combinations and paste them anywhere!! (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧
+The [Gboard Emoji Kitchen](https://jenniferdaniel.substack.com/p/introducing-emoji-kitchen-) for iOS and macOS, available as a universal standalone app and an iOS custom keyboard extension. Mix your favorite emojis to create unique combinations and paste them anywhere!! (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧
 
 The metadata for the Gboard emoji mashups was provided by [xsalazar's emoji-kitchen](github.com/xsalazar/emoji-kitchen).
 
 The layout for the emoji keyboard extension was provided by [isaced's ISEmojiView](https://github.com/isaced/ISEmojiView), which is a package dependency.
 
-(Tested on iOS 26 with both Xcode and AltStore.)
+(iOS 26 was tested with Xcode and AltStore. Native macOS support is configured for Xcode but still needs an Xcode build and device/window validation.)
 
 ## Project documentation
 
 See [Architecture and maintenance](Docs/ARCHITECTURE.md) for the two targets, the combination data flow, persistence, generated emoji files, and a manual testing checklist.
 
 ## Usage
+
+### Quick HTML prototype
+
+For a dependency-free interaction check without Xcode, run:
+
+```bash
+python3 -m http.server 8000 --bind 0.0.0.0 --directory WebPreview
+```
+
+Open the preview URL supplied by the environment. The standalone prototype includes editable operands, a searchable 618-emoji picker, all 144,345 oriented combinations, batched rendering, recents, favorites, randomization, clearing, and image fallbacks; see [WebPreview/README.md](WebPreview/README.md). It does not require the app, but remote PNGs require network access.
 
 ### Main App
 The main app allows you to browse all possible combinations and save them to your clipboard.
@@ -53,6 +63,8 @@ The keyboard extension brings the Gboard Emoji Kitchen directly into your chat a
 ---
 
 ## Installation
+
+The standalone target supports both iOS and native macOS destinations in Xcode. Select **My Mac** for macOS; the custom keyboard extension remains iOS-only and is excluded from Mac builds. Liquid Glass is used on iOS/macOS 26 with a Material fallback on earlier systems.
 
 ### Option 1: Install via IPA
 If you don't want to use Xcode, you can install the pre-compiled app using a sideloading tool.

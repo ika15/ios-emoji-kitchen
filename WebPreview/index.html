@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#11111a">
+  <meta name="description" content="Explora y edita las combinaciones reales de Emoji Kitchen sin necesidad de la aplicación.">
+  <title>Emoji Kitchen · Web completa</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar glass">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <div>
+          <h1>Emoji Kitchen</h1>
+          <p>Web completa · sin aplicación</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="glass-button" data-action="random-all" title="Elegir una combinación real al azar">
+          <span aria-hidden="true">↻</span> Aleatorio
+        </button>
+        <button type="button" class="icon-button glass-button" data-action="toggle-theme" id="themeButton" aria-label="Cambiar tema" title="Cambiar tema">◐</button>
+        <button type="button" class="icon-button glass-button" data-action="reset-demo" aria-label="Reiniciar el prototipo" title="Reiniciar el prototipo">↺</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="equation glass" aria-labelledby="equationTitle">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">ECUACIÓN EDITABLE</p>
+            <h2 id="equationTitle">Mezcla actual</h2>
+          </div>
+          <span class="status-pill" id="equationStatus">Listo</span>
+        </div>
+
+        <p class="catalog-note" id="catalogNote">Catálogo completo: 618 emojis y 144.345 combinaciones orientadas. Escribe, pega o elige.</p>
+
+        <div class="equation-row">
+          <div class="equation-field">
+            <label class="field-label" for="leftOperand">Izquierdo</label>
+            <div class="operand-shell">
+              <input class="operand operand-input" id="leftOperand" type="text" value="😀" placeholder="Escribe o pega un emoji" aria-label="Emoji izquierdo editable" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <button type="button" class="clear-badge" data-action="clear-left" id="clearLeft" aria-label="Limpiar emoji izquierdo" title="Limpiar izquierdo">×</button>
+            </div>
+            <div class="operand-actions">
+              <button type="button" class="mini-action" data-action="open-picker" data-side="left" title="Elegir un emoji para el operando izquierdo">⌕ <span>Elegir</span></button>
+              <button type="button" class="mini-action" data-action="random-left" title="Aleatorizar solo el izquierdo">↻ <span>Aleatorio</span></button>
+            </div>
+          </div>
+
+          <span class="operator" aria-hidden="true">+</span>
+
+          <div class="equation-field">
+            <label class="field-label" for="rightOperand">Derecho</label>
+            <div class="operand-shell">
+              <input class="operand operand-input" id="rightOperand" type="text" value="☕" placeholder="Escribe o pega un emoji" aria-label="Emoji derecho editable" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <button type="button" class="clear-badge" data-action="clear-right" id="clearRight" aria-label="Limpiar emoji derecho" title="Limpiar derecho">×</button>
+            </div>
+            <div class="operand-actions">
+              <button type="button" class="mini-action" data-action="open-picker" data-side="right" title="Elegir un emoji para el operando derecho">⌕ <span>Elegir</span></button>
+              <button type="button" class="mini-action" data-action="random-right" title="Aleatorizar solo el derecho">↻ <span>Aleatorio</span></button>
+            </div>
+          </div>
+
+          <span class="operator" aria-hidden="true">=</span>
+
+          <div class="equation-field result-field">
+            <span class="field-label">Lienzo central</span>
+            <div class="result-shell">
+              <div class="result-visual">
+                <img id="resultImage" alt="" decoding="async">
+                <span class="result-fallback" id="resultFallback" aria-hidden="true">✦</span>
+              </div>
+              <button type="button" class="clear-badge trash-badge" data-action="clear-canvas" id="clearCanvas" aria-label="Limpiar lienzo central" title="Limpiar lienzo central">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5"/></svg>
+              </button>
+            </div>
+            <div class="result-actions">
+              <button type="button" class="text-button" data-action="favorite-current" id="favoriteCurrent" aria-pressed="false">☆ <span>Favorito</span></button>
+              <button type="button" class="text-button" data-action="copy-current" id="copyCurrent">Copiar</button>
+              <a class="text-button result-link" id="openResult" href="#" target="_blank" rel="noopener" hidden>Abrir PNG</a>
+            </div>
+            <p class="result-caption" id="resultCaption">😀 + ☕</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="search-panel glass" aria-label="Búsqueda general">
+        <label for="globalSearch">Buscar combinaciones o emojis</label>
+        <div class="search-control">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="globalSearch" type="search" placeholder="Prueba “cat”, “coffee” o “😀 + ☕”" autocomplete="off">
+          <button type="button" class="search-clear" data-action="clear-search" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">×</button>
+        </div>
+      </section>
+
+      <nav class="tabs glass" role="tablist" aria-label="Secciones de Emoji Kitchen">
+        <button type="button" class="tab-button" role="tab" data-action="page" data-page="all" aria-controls="allPage" aria-selected="false">Todas</button>
+        <button type="button" class="tab-button" role="tab" data-action="page" data-page="base" aria-controls="basePage" aria-selected="true">Básicos</button>
+        <button type="button" class="tab-button" role="tab" data-action="page" data-page="creations" aria-controls="creationsPage" aria-selected="false">Creaciones</button>
+      </nav>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <section class="page" id="allPage" role="tabpanel" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CATÁLOGO COMPLETO</p>
+            <h2>Todas las combinaciones</h2>
+          </div>
+          <span class="count-pill" id="allCount"></span>
+        </div>
+        <div class="combo-grid" id="allGrid"></div>
+        <button type="button" class="load-more glass-button" id="allMore" data-action="more-all" hidden>Mostrar más</button>
+        <p class="empty-state" id="allEmpty" hidden>No hay combinaciones que coincidan con la búsqueda.</p>
+      </section>
+
+      <section class="page" id="basePage" role="tabpanel">
+        <section class="collection glass-inset" id="recentSection" hidden>
+          <div class="section-heading compact">
+            <div><p class="eyebrow">TU HISTORIAL</p><h2>Recientes</h2></div>
+          </div>
+          <div class="horizontal-row" id="recentRow"></div>
+        </section>
+
+        <section class="collection glass-inset" id="favoriteSection" hidden>
+          <div class="section-heading compact">
+            <div><p class="eyebrow">TU SELECCIÓN</p><h2>Favoritos</h2></div>
+          </div>
+          <div class="horizontal-row" id="favoriteRow"></div>
+        </section>
+
+        <section class="local-search glass-inset" aria-label="Búsqueda de emojis básicos">
+          <label for="baseSearch">Filtrar las 618 tablas básicas</label>
+          <div class="search-control">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="baseSearch" type="search" placeholder="Emoji, palabra clave o categoría" autocomplete="off">
+            <button type="button" class="search-clear" data-action="clear-search" aria-label="Limpiar búsqueda de emojis" title="Limpiar búsqueda de emojis">×</button>
+          </div>
+        </section>
+
+        <div class="base-target glass-inset" aria-label="Lado de destino al pulsar una tabla">
+          <span>Al pulsar un emoji, colocarlo como:</span>
+          <div class="base-target-buttons">
+            <button type="button" class="mini-action" data-action="base-target" data-side="left" aria-pressed="true">Izquierdo</button>
+            <button type="button" class="mini-action" data-action="base-target" data-side="right" aria-pressed="false">Derecho</button>
+          </div>
+        </div>
+
+        <div class="base-categories" id="baseCategories"></div>
+        <p class="empty-state" id="noBaseResults" hidden>No hay emojis básicos que coincidan con la búsqueda.</p>
+      </section>
+
+      <section class="page" id="creationsPage" role="tabpanel" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">COMBINACIONES REALES</p>
+            <h2>Para <span id="creationLeft">😀</span> como operando izquierdo</h2>
+          </div>
+        </div>
+        <div class="combo-grid" id="specificGrid"></div>
+        <button type="button" class="load-more glass-button" id="specificMore" data-action="more-specific" hidden>Mostrar más</button>
+        <p class="empty-state" id="specificEmpty" hidden>Selecciona un emoji básico para ver sus ejemplos.</p>
+
+        <section class="collection glass-inset" id="creationsRecentSection" hidden>
+          <div class="section-heading compact">
+            <div><p class="eyebrow">DEBAJO DE LOS EJEMPLOS</p><h2>Tus creaciones</h2></div>
+          </div>
+          <div class="combo-grid" id="creationsRecentGrid"></div>
+        </section>
+
+        <section class="collection glass-inset" id="creationsFavoriteSection" hidden>
+          <div class="section-heading compact">
+            <div><p class="eyebrow">GUARDADAS</p><h2>Favoritos recientes</h2></div>
+          </div>
+          <div class="combo-grid" id="creationsFavoriteGrid"></div>
+        </section>
+      </section>
+    </main>
+
+    <details class="glass help-panel">
+      <summary>¿Qué puedes probar?</summary>
+      <div class="help-content">
+        <p>Escribe o pega un emoji en cualquiera de los dos operandos, o pulsa <strong>Elegir</strong> para abrir las 618 tablas. También puedes editar los campos directamente.</p>
+        <p>En las tablas, decide si el emoji será el operando izquierdo o derecho. Si el par exacto no existe, se elige una combinación real compatible y se avisa del cambio.</p>
+        <p>El catálogo incluye 144.345 pares orientados únicos. Las tarjetas se cargan por lotes para no crear decenas de miles de elementos a la vez.</p>
+        <p>Usa las estrellas para guardar favoritos, pulsa una reciente para restaurarla y prueba los botones × y 🗑 de limpieza. Si un par no existe, puedes copiar la ecuación, pero no se inventa una imagen fusionada.</p>
+        <p>Las imágenes remotas necesitan conexión; si fallan, verás el indicador ✦ y el enlace para abrir el PNG original.</p>
+      </div>
+    </details>
+
+    <footer class="prototype-note">
+      <span>iOS · iPadOS · macOS · Web</span>
+      <span>HTML completo · datos reales de Gboard</span>
+    </footer>
+  </div>
+
+  <dialog class="picker-dialog glass" id="emojiPicker" aria-labelledby="pickerTitle">
+    <div class="picker-header">
+      <div>
+        <p class="eyebrow">SELECCIONADOR</p>
+        <h2 id="pickerTitle">Elige un emoji</h2>
+      </div>
+      <button type="button" class="icon-button glass-button" data-action="close-picker" aria-label="Cerrar selector" title="Cerrar selector">×</button>
+    </div>
+    <div class="picker-side-switch" role="group" aria-label="Operando que se va a editar">
+      <button type="button" class="mini-action" data-action="picker-side" data-side="left" aria-pressed="true">Operando izquierdo</button>
+      <button type="button" class="mini-action" data-action="picker-side" data-side="right" aria-pressed="false">Operando derecho</button>
+    </div>
+    <div class="search-control picker-search">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="pickerSearch" type="search" placeholder="Buscar entre 618 emojis" autocomplete="off" aria-label="Buscar emoji en el selector">
+      <button type="button" class="search-clear" data-action="clear-picker-search" aria-label="Limpiar búsqueda del selector" title="Limpiar búsqueda del selector">×</button>
+    </div>
+    <p class="picker-status" id="pickerStatus" role="status"></p>
+    <div class="emoji-grid picker-grid" id="pickerGrid"></div>
+    <p class="empty-state" id="pickerEmpty" hidden>No hay emojis que coincidan con la búsqueda.</p>
+  </dialog>
+
+  <noscript>Activa JavaScript para usar el prototipo completo de Emoji Kitchen.</noscript>
+</body>
+</html>

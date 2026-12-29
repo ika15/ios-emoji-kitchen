@@ -4,7 +4,7 @@
 //  krisub@
 //
 
-import UIKit
+import Foundation
 
 /// Metadata decoded from one `EmojiData/<codepoint>.json` resource.
 ///

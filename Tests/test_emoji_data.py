@@ -64,6 +64,7 @@ class EmojiDataContractTests(unittest.TestCase):
     def setUpClass(cls):
         cls.catalog = {}
         cls.by_left = defaultdict(dict)
+        cls.resource_by_left = defaultdict(set)
         cls.locations = defaultdict(list)
         cls.base_emojis = base_emojis()
         cls.latest_entries = 0
@@ -83,6 +84,8 @@ class EmojiDataContractTests(unittest.TestCase):
                     right_emoji = combination.get("rightEmoji") or cls.emoji_from_code(right_code)
                     url = combination["gStaticUrl"]
                     identity = (normalized(left_code), normalized(right_code))
+                    if file_code == identity[0]:
+                        cls.resource_by_left[file_code].add(identity[1])
 
                     if file_code == normalized(right_code):
                         cls.file_is_right += 1
@@ -120,6 +123,18 @@ class EmojiDataContractTests(unittest.TestCase):
                         for candidate in candidates.values()
                     )
                 )
+
+    def test_direct_table_selection_has_real_left_hand_candidates(self):
+        # Mirror the picker path: a base emoji reads its own resource and must
+        # be able to produce an oriented left/right pair, not just a reversed
+        # entry that happens to exist in another operand's resource.
+        for emoji in self.base_emojis:
+            with self.subTest(emoji=emoji):
+                key = normalized(codepoint(emoji))
+                right_keys = self.resource_by_left.get(key, set())
+                self.assertTrue(right_keys)
+                for right_key in right_keys:
+                    self.assertIn((key, right_key), self.catalog)
 
     def test_catalog_is_oriented_and_deduplicated(self):
         self.assertGreater(self.latest_entries, 0)

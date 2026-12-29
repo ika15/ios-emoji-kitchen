@@ -25,7 +25,7 @@ struct ContentView: View {
     ]
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ZStack {
                 VStack(spacing: 0) {
                     headerSection
@@ -42,18 +42,20 @@ struct ContentView: View {
                         specificCombinationsPageView
                             .tag(BottomPageState.specificMixed)
                     }
+                    #if os(iOS)
                     .tabViewStyle(.page(indexDisplayMode: .automatic))
+                    #else
+                    .tabViewStyle(.automatic)
+                    #endif
                     .padding(.bottom, 20)
                 }
 
                 if viewModel.isLoading { loadingOverlay }
                 if viewModel.showToast { toastOverlay }
             }
+            .background(Color.appPageBackground)
             .navigationTitle("Emoji Kitchen")
-            .navigationBarTitleDisplayMode(.inline)
         }
-        // TODO: adapt to color scheme (nil/.none?)
-        .preferredColorScheme(.dark)
     }
 
     // MARK: - Header
@@ -68,7 +70,7 @@ struct ContentView: View {
                         Text(viewModel.selectedLeft.isEmpty ? "❔" : viewModel.selectedLeft)
                             .font(.system(size: 50))
                             .frame(width: 64, height: 64)
-                            .background(Color(uiColor: .tertiarySystemFill))
+                            .background(Color.appFieldBackground)
                             .cornerRadius(12)
 
                         if !viewModel.selectedLeft.isEmpty {
@@ -89,7 +91,7 @@ struct ContentView: View {
                         Text(viewModel.selectedRight.isEmpty ? "❔" : viewModel.selectedRight)
                             .font(.system(size: 50))
                             .frame(width: 64, height: 64)
-                            .background(Color(uiColor: .tertiarySystemFill))
+                            .background(Color.appFieldBackground)
                             .cornerRadius(12)
 
                         if !viewModel.selectedRight.isEmpty {
@@ -110,11 +112,11 @@ struct ContentView: View {
                         if let url = viewModel.selectedResultUrl {
                             resultImageView(url: url, size: 64)
                                 .frame(width: 64, height: 64)
-                                .background(Color(uiColor: .secondarySystemBackground))
+                                .background(Color.appSurfaceBackground)
                                 .cornerRadius(12)
                         } else {
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(Color(uiColor: .secondarySystemBackground))
+                                .fill(Color.appSurfaceBackground)
                                 .frame(width: 64, height: 64)
                                 .overlay(
                                     Image(systemName: "plus.slash")
@@ -137,10 +139,10 @@ struct ContentView: View {
 
                         Button(action: { viewModel.toggleFavoriteCurrent() }) {
                             Image(systemName: viewModel.isCurrentFavorite() ? "star.fill" : "star")
-                                .foregroundColor(viewModel.isCurrentFavorite() ? .yellow : .white)
+                                .foregroundColor(viewModel.isCurrentFavorite() ? .yellow : .secondary)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 6)
-                                .background(Capsule().strokeBorder(Color.white.opacity(0.3)))
+                                .background(Capsule().strokeBorder(Color.secondary.opacity(0.35)))
                         }
                         .opacity(viewModel.selectedResultUrl == nil ? 0.3 : 1)
                         .disabled(viewModel.selectedResultUrl == nil)
@@ -151,13 +153,13 @@ struct ContentView: View {
 
             HStack(spacing: 12) {
                 Button(action: { withAnimation { viewModel.randomizeAll() } }) {
-                    controlButtonLabel(text: "Randomize Both", color: .blue)
+                    controlButtonLabel(text: "Randomize Both")
                 }
             }
             .padding(.horizontal, 20)
         }
         .padding(.vertical, 12)
-        .background(Color(uiColor: .secondarySystemBackground))
+        .liquidGlassSurface(cornerRadius: 22, interactive: true)
     }
 
     /// Small circular button used to clear a field or the canvas.
@@ -179,8 +181,6 @@ struct ContentView: View {
             Image(systemName: "magnifyingglass").foregroundColor(.gray)
             TextField("Search emojis, e.g. cat, heart, fire…", text: $viewModel.searchText)
                 .textFieldStyle(.plain)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
                 .onChange(of: viewModel.searchText) { _, newValue in
                     if !newValue.isEmpty {
                         withAnimation { viewModel.currentPage = .basePicker }
@@ -194,7 +194,7 @@ struct ContentView: View {
             }
         }
         .padding(10)
-        .background(Color(uiColor: .tertiarySystemFill))
+        .background(Color.appFieldBackground)
         .cornerRadius(10)
         .padding(.horizontal)
     }
@@ -206,8 +206,6 @@ struct ContentView: View {
             Image(systemName: "magnifyingglass").foregroundColor(.gray)
             TextField("Filtrar tablas de emojis básicos…", text: $viewModel.searchText)
                 .textFieldStyle(.plain)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
             if !viewModel.searchText.isEmpty {
                 Button(action: { viewModel.searchText = "" }) {
                     Image(systemName: "xmark.circle.fill").foregroundColor(.gray)
@@ -216,7 +214,7 @@ struct ContentView: View {
             }
         }
         .padding(10)
-        .background(Color(uiColor: .tertiarySystemFill))
+        .background(Color.appFieldBackground)
         .cornerRadius(10)
         .padding(.horizontal)
     }
@@ -235,7 +233,7 @@ struct ContentView: View {
             }
             .padding()
         }
-        .background(Color.black)
+        .background(Color.appPageBackground)
     }
 
     /// Recents, favorites, and the searchable basic-emoji tables.
@@ -291,7 +289,7 @@ struct ContentView: View {
                                         Text(emoji)
                                             .font(.system(size: 40))
                                             .frame(width: 50, height: 50)
-                                            .background(Color(uiColor: .tertiarySystemFill))
+                                            .background(Color.appFieldBackground)
                                             .cornerRadius(8)
                                     }
                                 }
@@ -309,7 +307,7 @@ struct ContentView: View {
             }
             .padding(.vertical)
         }
-        .background(Color.black)
+        .background(Color.appPageBackground)
     }
 
     /// Examples for the current left emoji, followed by recent creations and
@@ -364,7 +362,7 @@ struct ContentView: View {
                 }
             }
         }
-        .background(Color.black)
+        .background(Color.appPageBackground)
     }
 
     // MARK: - Shared components
@@ -392,20 +390,18 @@ struct ContentView: View {
     func sectionHeader(title: String) -> some View {
         Text(title)
             .font(.headline)
-            .foregroundColor(.white)
+            .foregroundStyle(.primary)
             .padding(.vertical, 8)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(uiColor: .secondarySystemBackground).opacity(0.9))
+            .background(Color.appSurfaceBackground.opacity(0.9))
     }
 
     func diceIcon(color: Color) -> some View {
         Image(systemName: "dice.fill")
             .font(.title2)
             .frame(width: 44, height: 44)
-            .background(color.opacity(0.2))
             .foregroundColor(color)
-            .clipShape(Circle())
     }
 
     var copyLabel: some View {
@@ -413,26 +409,23 @@ struct ContentView: View {
             .font(.caption.bold())
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Capsule().strokeBorder(Color.white.opacity(0.3)))
-            .foregroundColor(.white)
+            .foregroundStyle(.primary)
     }
 
-    func controlButtonLabel(text: String, color: Color) -> some View {
+    func controlButtonLabel(text: String) -> some View {
         Text(text)
             .font(.headline)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(color)
-            .foregroundColor(.white)
-            .cornerRadius(12)
+            .foregroundStyle(.primary)
     }
 
     var loadingOverlay: some View {
         ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea()
+            Color.appPageBackground.opacity(0.7).ignoresSafeArea()
             VStack(spacing: 20) {
-                ProgressView().scaleEffect(1.5).tint(.white)
-                Text("Cooking up emojis...").font(.headline).foregroundColor(.white)
+                ProgressView().scaleEffect(1.5).tint(.accentColor)
+                Text("Cooking up emojis...").font(.headline).foregroundStyle(.primary)
             }
         }
     }
@@ -442,8 +435,7 @@ struct ContentView: View {
             Spacer()
             Text(viewModel.toastMessage)
                 .padding()
-                .background(.thinMaterial)
-                .cornerRadius(10)
+                .liquidGlassSurface(cornerRadius: 14)
                 .padding(.bottom, 50)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }
@@ -468,7 +460,7 @@ extension View {
     func mixedGridStyle() -> some View {
         self
             .padding(6)
-            .background(Color(uiColor: .secondarySystemBackground))
+            .background(Color.appSurfaceBackground)
             .cornerRadius(8)
     }
 }
