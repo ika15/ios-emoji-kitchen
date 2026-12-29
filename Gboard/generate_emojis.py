@@ -4,6 +4,12 @@
 #   krisub@
 #
 
+"""Generate `EmojiList.swift` from `emoji_metadata.json.zip`.
+
+Run this script from the `Gboard` directory. The generated Swift file is a
+build input, so review its diff after changing the source metadata.
+"""
+
 import json
 import os
 import zipfile

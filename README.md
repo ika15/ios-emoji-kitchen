@@ -1,14 +1,28 @@
 # Emoji Kitchen
 
-The [Gboard Emoji Kitchen](https://jenniferdaniel.substack.com/p/introducing-emoji-kitchen-) for iOS, available as both a standalone app and a custom keyboard extension. Mix your favorite emojis to create unique combinations and paste them anywhere!! (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧
+The [Gboard Emoji Kitchen](https://jenniferdaniel.substack.com/p/introducing-emoji-kitchen-) for iOS and macOS, available as a universal standalone app and an iOS custom keyboard extension. Mix your favorite emojis to create unique combinations and paste them anywhere!! (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧
 
 The metadata for the Gboard emoji mashups was provided by [xsalazar's emoji-kitchen](github.com/xsalazar/emoji-kitchen).
 
 The layout for the emoji keyboard extension was provided by [isaced's ISEmojiView](https://github.com/isaced/ISEmojiView), which is a package dependency.
 
-(Tested on iOS 26 with both Xcode and AltStore.)
+(iOS 26 was tested with Xcode and AltStore. Native macOS support is configured for Xcode but still needs an Xcode build and device/window validation.)
+
+## Project documentation
+
+See [Architecture and maintenance](Docs/ARCHITECTURE.md) for the two targets, the combination data flow, persistence, generated emoji files, and a manual testing checklist.
 
 ## Usage
+
+### Quick HTML prototype
+
+For a dependency-free interaction check without Xcode, run:
+
+```bash
+python3 -m http.server 8000 --bind 0.0.0.0 --directory WebPreview
+```
+
+Open the preview URL supplied by the environment. The standalone prototype includes editable operands, a searchable 618-emoji picker, all 144,345 oriented combinations, batched rendering, recents, favorites, randomization, clearing, and image fallbacks; see [WebPreview/README.md](WebPreview/README.md). It does not require the app, but remote PNGs require network access.
 
 ### Main App
 The main app allows you to browse all possible combinations and save them to your clipboard.
@@ -16,10 +30,14 @@ The main app allows you to browse all possible combinations and save them to you
 ![Main App Screenshot](Images/main_app.png)
 
 1. **Browse Combos**: Use the first tab to browse all possible combinations. Tapping one will fill in the equation with the emojis to use.
-2. **Browse Categories**: Use the bottom tabs (swipe right) to filter specific base emojis by category (Smileys, Animals, Food, etc.).
-3. **Select Emojis**: Choose a base emoji on the second tab, or use the **Randomize** buttons (dice icons) to let fate decide.
-4. **View Result**: The mixed emoji will appear on the righthand side of the equation.
-5. **Copy**: Tap the **Copy** button to save the image to your clipboard. 
+2. **Browse Categories**: Swipe through the bottom tabs to browse base emojis by category (Smileys, Animals, Food, etc.). The top search box and the field beside the tables filter by emoji text, metadata keywords, or category name.
+3. **Select Emojis**: Choose a base emoji on the second tab, or use the **Randomize** buttons (dice icons) to let fate decide. Choosing a base emoji creates a real merged combination.
+4. **Recents and Favorites**: The second tab includes horizontal **Recientes** and **Favoritos** sections. The third tab also shows recent creations and favorites below the examples. Tap an item to restore its equation; long-press a combination to add or remove it from favorites.
+5. **View Result**: The mixed emoji will appear on the righthand side of the equation.
+6. **Copy**: Tap the **Copy** button to save the image to your clipboard.
+7. **Clear**: Use the **xmark** badge to clear either operand, or the **trash** badge to clear the whole equation. The trash control remains available while an operand is present, even if its image has not loaded. The star beside the result toggles its favorite state.
+
+Recent and favorite combinations are stored locally in the app and remain available after restarting it.
 
 ---
 
@@ -46,6 +64,8 @@ The keyboard extension brings the Gboard Emoji Kitchen directly into your chat a
 
 ## Installation
 
+The standalone target supports both iOS and native macOS destinations in Xcode. Select **My Mac** for macOS; the custom keyboard extension remains iOS-only and is excluded from Mac builds. Liquid Glass is used on iOS/macOS 26 with a Material fallback on earlier systems.
+
 ### Option 1: Install via IPA
 If you don't want to use Xcode, you can install the pre-compiled app using a sideloading tool.
 
@@ -67,13 +87,13 @@ Follow these steps to build the .ipa file yourself using Xcode and a (free!) App
 
 ```zsh
 git clone https://github.com/krisub/ios-emoji-kitchen.git
-````
+```
 
 3. Navigate to the project folder and open the Xcode project or workspace
 
 ```zsh
 cd ios-emoji-kitchen
-open `Emoji Kitchen.xcodeproj`
+open "Emoji Kitchen.xcodeproj"
 ```
 
 ---

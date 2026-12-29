@@ -7,9 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		4227A7472EFB311400E16528 /* Gboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 42946C632EF73DB0001642E1 /* Gboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4227A7472EFB311400E16528 /* Gboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 42946C632EF73DB0001642E1 /* Gboard.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		42D527262EFA584100A288C2 /* ISEmojiView in Frameworks */ = {isa = PBXBuildFile; productRef = 42D527252EFA584100A288C2 /* ISEmojiView */; };
-		42D527282EFA59F000A288C2 /* ISEmojiView in Frameworks */ = {isa = PBXBuildFile; productRef = 42D527272EFA59F000A288C2 /* ISEmojiView */; };
 		42D5272A2EFA5A4A00A288C2 /* EmojiData in Resources */ = {isa = PBXBuildFile; fileRef = 42D527292EFA5A4A00A288C2 /* EmojiData */; };
 		42D5272B2EFA5A5E00A288C2 /* EmojiData in Resources */ = {isa = PBXBuildFile; fileRef = 42D527292EFA5A4A00A288C2 /* EmojiData */; };
 /* End PBXBuildFile section */
@@ -76,7 +75,7 @@
 /* Begin PBXFileReference section */
 		42946C632EF73DB0001642E1 /* Gboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Gboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		42946C662EF73DBF001642E1 /* Emoji Kitchen.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Emoji Kitchen.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		42D527292EFA5A4A00A288C2 /* EmojiData */ = {isa = PBXFileReference; lastKnownFileType = folder; name = EmojiData; path = gBoard/EmojiData; sourceTree = "<group>"; };
+		42D527292EFA5A4A00A288C2 /* EmojiData */ = {isa = PBXFileReference; lastKnownFileType = folder; name = EmojiData; path = Gboard/EmojiData; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -90,6 +89,7 @@
 		42D5271D2EF9D5BE00A288C2 /* Exceptions for "Gboard" folder in "Emoji Kitchen" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				KeyboardViewController.swift,
 				emoji_metadata.json.zip,
 				EmojiData/1f0cf.json,
 				EmojiData/1f3a0.json,
@@ -739,7 +739,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				42D527282EFA59F000A288C2 /* ISEmojiView in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -804,7 +803,6 @@
 			buildRules = (
 			);
 			dependencies = (
-				421DE77E2EFA73E5003B7DA1 /* PBXTargetDependency */,
 				421DE7862EFB30CC003B7DA1 /* PBXTargetDependency */,
 				421DE7892EFB30D8003B7DA1 /* PBXTargetDependency */,
 				421DE78B2EFB30E0003B7DA1 /* PBXTargetDependency */,
@@ -818,7 +816,6 @@
 			);
 			name = "Emoji Kitchen";
 			packageProductDependencies = (
-				42D527272EFA59F000A288C2 /* ISEmojiView */,
 			);
 			productName = emoji_kitchen;
 			productReference = 42946C662EF73DBF001642E1 /* Emoji Kitchen.app */;
@@ -926,41 +923,43 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		421DE77E2EFA73E5003B7DA1 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = 421DE77D2EFA73E5003B7DA1 /* ISEmojiView */;
-		};
 		421DE7802EFA73EA003B7DA1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			productRef = 421DE77F2EFA73EA003B7DA1 /* ISEmojiView */;
 		};
 		421DE7862EFB30CC003B7DA1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
+			platformFilter = ios;
 			target = 12FEBDF72EEF876D001E55D9 /* Gboard */;
 			targetProxy = 421DE7852EFB30CC003B7DA1 /* PBXContainerItemProxy */;
 		};
 		421DE7892EFB30D8003B7DA1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
+			platformFilter = ios;
 			target = 12FEBDF72EEF876D001E55D9 /* Gboard */;
 			targetProxy = 421DE7882EFB30D8003B7DA1 /* PBXContainerItemProxy */;
 		};
 		421DE78B2EFB30E0003B7DA1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
+			platformFilter = ios;
 			target = 12FEBDF72EEF876D001E55D9 /* Gboard */;
 			targetProxy = 421DE78A2EFB30E0003B7DA1 /* PBXContainerItemProxy */;
 		};
 		421DE78D2EFB30F2003B7DA1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
+			platformFilter = ios;
 			target = 12FEBDF72EEF876D001E55D9 /* Gboard */;
 			targetProxy = 421DE78C2EFB30F2003B7DA1 /* PBXContainerItemProxy */;
 		};
 		421DE78F2EFB30F9003B7DA1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
+			platformFilter = ios;
 			target = 12FEBDF72EEF876D001E55D9 /* Gboard */;
 			targetProxy = 421DE78E2EFB30F9003B7DA1 /* PBXContainerItemProxy */;
 		};
 		4227A7492EFB311400E16528 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
+			platformFilter = ios;
 			target = 12FEBDF72EEF876D001E55D9 /* Gboard */;
 			targetProxy = 4227A7482EFB311400E16528 /* PBXContainerItemProxy */;
 		};
@@ -1133,7 +1132,11 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				RESOURCES_TARGETED_DEVICE_FAMILY = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = auto;
+				CODE_SIGN_ENTITLEMENTS[sdk=macosx*] = "Emoji Kitchen.xcodeproj/macOS.entitlements";
+				ENABLE_APP_SANDBOX[sdk=macosx*] = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -1176,7 +1179,11 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				RESOURCES_TARGETED_DEVICE_FAMILY = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = auto;
+				CODE_SIGN_ENTITLEMENTS[sdk=macosx*] = "Emoji Kitchen.xcodeproj/macOS.entitlements";
+				ENABLE_APP_SANDBOX[sdk=macosx*] = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -1306,22 +1313,12 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		421DE77D2EFA73E5003B7DA1 /* ISEmojiView */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 42D527232EFA57C000A288C2 /* XCRemoteSwiftPackageReference "ISEmojiView" */;
-			productName = ISEmojiView;
-		};
 		421DE77F2EFA73EA003B7DA1 /* ISEmojiView */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 42D527232EFA57C000A288C2 /* XCRemoteSwiftPackageReference "ISEmojiView" */;
 			productName = ISEmojiView;
 		};
 		42D527252EFA584100A288C2 /* ISEmojiView */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 42D527232EFA57C000A288C2 /* XCRemoteSwiftPackageReference "ISEmojiView" */;
-			productName = ISEmojiView;
-		};
-		42D527272EFA59F000A288C2 /* ISEmojiView */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 42D527232EFA57C000A288C2 /* XCRemoteSwiftPackageReference "ISEmojiView" */;
 			productName = ISEmojiView;

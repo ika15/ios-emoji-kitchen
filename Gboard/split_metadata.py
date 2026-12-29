@@ -4,6 +4,12 @@
 #   krisub@
 #
 
+"""Split the metadata archive into per-emoji JSON resources.
+
+Run this script from the `Gboard` directory. It writes `EmojiData/*.json`,
+which is included as a resource by the Xcode targets.
+"""
+
 import json
 import os
 import zipfile
